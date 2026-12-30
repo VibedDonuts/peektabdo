@@ -1,0 +1,36 @@
+# Python bytecode & packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+
+# Test & linter caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime & private data
+*.db
+*.db-wal
+*.db-shm
+*.sock
+*.log
+api.token
+sync_state.json
+
+# Generated localization binaries
+po/*.mo
+po/locale/
+
+# Personal local testing checklist (kept outside public repo)
+MANUAL_CHECKLIST.md
+
+# OS / editor artifacts
+.DS_Store
+*.swp
+*~

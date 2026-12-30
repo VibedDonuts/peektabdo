@@ -1,0 +1,2832 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR AtomicDonuts
+# This file is distributed under the same license as the PeekTabDo package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PeekTabDo 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 18:29+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: peektabdo/api/dbus_service.py:307
+#, python-brace-format
+msgid "Unknown D-Bus method: {name}"
+msgstr ""
+
+#: peektabdo/api/dbus_service.py:313
+msgid "Operation failed."
+msgstr ""
+
+#: peektabdo/api/dbus_service.py:320 peektabdo/api/http_server.py:759
+#: peektabdo/api/http_server.py:936
+msgid "Task title cannot be empty."
+msgstr ""
+
+#: peektabdo/api/dbus_service.py:352
+msgid "Invalid view name."
+msgstr ""
+
+#: peektabdo/api/dbus_service.py:364 peektabdo/api/dbus_service.py:371
+#: peektabdo/api/dbus_service.py:381 peektabdo/api/http_server.py:878
+#: peektabdo/api/http_server.py:884 peektabdo/api/http_server.py:961
+#: peektabdo/api/http_server.py:972 peektabdo/api/http_server.py:979
+#: peektabdo/api/http_server.py:993 peektabdo/api/http_server.py:1005
+#: peektabdo/api/http_server.py:1014 peektabdo/api/http_server.py:1019
+#: peektabdo/api/http_server.py:1027 peektabdo/api/http_server.py:1048
+#: peektabdo/api/http_server.py:1065 peektabdo/api/http_server.py:1074
+#: peektabdo/api/http_server.py:1133 peektabdo/api/http_server.py:1154
+#: peektabdo/api/http_server.py:1425 peektabdo/api/http_server.py:1466
+msgid "Task not found."
+msgstr ""
+
+#: peektabdo/api/dbus_service.py:375
+msgid "Invalid snooze specification."
+msgstr ""
+
+#: peektabdo/api/http_server.py:259
+msgid "Request body must be valid JSON."
+msgstr ""
+
+#: peektabdo/api/http_server.py:266
+msgid "Invalid JSON payload."
+msgstr ""
+
+#: peektabdo/api/http_server.py:271
+msgid "JSON payload must be an object."
+msgstr ""
+
+#: peektabdo/api/http_server.py:426
+msgid "Request failed."
+msgstr ""
+
+#: peektabdo/api/http_server.py:429
+msgid "Invalid reference or constraint violation."
+msgstr ""
+
+#: peektabdo/api/http_server.py:435
+msgid "Internal server error."
+msgstr ""
+
+#: peektabdo/api/http_server.py:444
+msgid "Forbidden host header."
+msgstr ""
+
+#: peektabdo/api/http_server.py:459 peektabdo/api/http_server.py:473
+msgid "Unauthorized"
+msgstr ""
+
+#: peektabdo/api/http_server.py:488
+#, python-brace-format
+msgid "Refusing to remove symlink at socket path {path}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:492
+#, python-brace-format
+msgid "Refusing to remove non-socket file at {path}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:504
+#, python-brace-format
+msgid "Cannot verify existing socket at {path}: {err}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:510
+#, python-brace-format
+msgid "Another daemon instance is already listening at {path}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:634
+msgid "Invalid api.unix_socket value."
+msgstr ""
+
+#: peektabdo/api/http_server.py:637
+msgid "api.unix_socket must resolve inside a private user directory."
+msgstr ""
+
+#: peektabdo/api/http_server.py:647
+msgid "Too many active event stream subscribers."
+msgstr ""
+
+#: peektabdo/api/http_server.py:698 peektabdo/api/http_server.py:700
+msgid "Priority must be an integer between 0 and 3."
+msgstr ""
+
+#: peektabdo/api/http_server.py:718 peektabdo/api/http_server.py:737
+msgid "Field 'text' must be a string."
+msgstr ""
+
+#: peektabdo/api/http_server.py:725
+msgid "Field 'now' must be a valid ISO-8601 timestamp."
+msgstr ""
+
+#: peektabdo/api/http_server.py:767 peektabdo/api/http_server.py:771
+#: peektabdo/api/http_server.py:918 peektabdo/api/http_server.py:921
+#: peektabdo/api/http_server.py:1205 peektabdo/api/http_server.py:1214
+msgid "List not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:777 peektabdo/api/http_server.py:781
+#: peektabdo/api/http_server.py:929 peektabdo/api/http_server.py:932
+#: peektabdo/api/http_server.py:1367 peektabdo/api/http_server.py:1375
+msgid "Place not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:788 peektabdo/api/http_server.py:942
+msgid "Priority must be between 0 and 3."
+msgstr ""
+
+#: peektabdo/api/http_server.py:792 peektabdo/api/http_server.py:945
+msgid "Invalid recurrence_mode; use 'calendar' or 'completion'."
+msgstr ""
+
+#: peektabdo/api/http_server.py:796 peektabdo/api/http_server.py:955
+msgid "Invalid place_trigger; use 'enter', 'leave', or 'both'."
+msgstr ""
+
+#: peektabdo/api/http_server.py:800 peektabdo/api/http_server.py:957
+msgid "Field 'tags' must be a list."
+msgstr ""
+
+#: peektabdo/api/http_server.py:806
+msgid "Field 'checklist' must be a list."
+msgstr ""
+
+#: peektabdo/api/http_server.py:809
+msgid "Checklist entries must be strings or objects."
+msgstr ""
+
+#: peektabdo/api/http_server.py:811
+msgid "Checklist item 'text' must be a string."
+msgstr ""
+
+#: peektabdo/api/http_server.py:816
+msgid "Field 'attachments' must be a list."
+msgstr ""
+
+#: peektabdo/api/http_server.py:819
+msgid "Attachment entries must be objects."
+msgstr ""
+
+#: peektabdo/api/http_server.py:833 peektabdo/api/http_server.py:950
+msgid "Field 'calendar_occurrences' must be an integer between 1 and 30."
+msgstr ""
+
+#: peektabdo/api/http_server.py:835 peektabdo/api/http_server.py:952
+msgid "Field 'calendar_occurrences' must be between 1 and 30."
+msgstr ""
+
+#: peektabdo/api/http_server.py:869
+msgid "Field 'task_ids' must be a list of strings."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1016
+msgid "Only recurring tasks can be skipped."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1034 peektabdo/api/http_server.py:1036
+msgid "Field 'minutes' must be a positive integer."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1041
+msgid "Field 'until' or 'minutes' is required."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1062 peektabdo/api/http_server.py:1092
+msgid "Checklist item text cannot be empty."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1078
+msgid "Field 'item_ids' must be a list of strings."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1099 peektabdo/api/http_server.py:1106
+#: peektabdo/api/http_server.py:1116
+msgid "Checklist item not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1143
+msgid "Attachment not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1177 peektabdo/api/http_server.py:1195
+msgid "List name cannot be empty."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1216
+msgid "The default Inbox list cannot be deleted."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1232
+msgid "Tag name cannot be empty."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1241
+msgid "Tag not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1307 peektabdo/api/http_server.py:1343
+msgid "Place name cannot be empty."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1311
+msgid "Fields 'wifi_ssids' and 'wifi_bssids' must be lists."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1348
+#, python-brace-format
+msgid "Field '{field}' must be a list."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1393
+msgid "Template name cannot be empty."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1395
+msgid "Field 'payload' must be an object."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1404 peektabdo/api/http_server.py:1412
+msgid "Template not found."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1438
+msgid "Invalid reason; use 'completed' or 'deleted'."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1451
+msgid "Pomodoro timer is not available."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1506
+#, python-brace-format
+msgid "Unsupported export format: {fmt}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:1513
+msgid "Field 'content' must be a string."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1519
+msgid "Invalid JSON export."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1525
+msgid "Invalid iCalendar data."
+msgstr ""
+
+#: peektabdo/api/http_server.py:1527
+#, python-brace-format
+msgid "Unsupported import format: {fmt}"
+msgstr ""
+
+#: peektabdo/api/http_server.py:1557
+msgid "Mint Calendar sync is not enabled on this daemon."
+msgstr ""
+
+#: peektabdo/cli.py:80
+#, python-brace-format
+msgid "Cannot read token file {path}: {err}"
+msgstr ""
+
+#: peektabdo/cli.py:127
+#, python-brace-format
+msgid "Invalid --http URL: {url}"
+msgstr ""
+
+#: peektabdo/cli.py:131
+#, python-brace-format
+msgid "Refusing plain HTTP for non-loopback host '{host}'; use HTTPS."
+msgstr ""
+
+#: peektabdo/cli.py:138
+#, python-brace-format
+msgid "Invalid port in --http URL: {url}"
+msgstr ""
+
+#: peektabdo/cli.py:189
+#, python-brace-format
+msgid "Cannot connect to {app} daemon at {target}: {err}"
+msgstr ""
+
+#: peektabdo/cli.py:204 peektabdo/cli.py:233
+#, python-brace-format
+msgid "HTTP {status}: {msg}"
+msgstr ""
+
+#: peektabdo/cli.py:262
+#, python-brace-format
+msgid "Lost connection to {app} daemon at {target}: {err}"
+msgstr ""
+
+#: peektabdo/cli.py:274
+#, python-brace-format
+msgid "Invalid priority '{val}'. Use 0-3 or none/low/medium/high."
+msgstr ""
+
+#: peektabdo/cli.py:321
+msgid "ID"
+msgstr ""
+
+#: peektabdo/cli.py:322
+msgid "Title"
+msgstr ""
+
+#: peektabdo/cli.py:324 peektabdo/ui/settings_dialog.py:1338
+msgid "Description"
+msgstr ""
+
+#: peektabdo/cli.py:325
+msgid "Status"
+msgstr ""
+
+#: peektabdo/cli.py:327
+msgid "Trash reason"
+msgstr ""
+
+#: peektabdo/cli.py:328 peektabdo/ui/task_editor.py:339
+msgid "Priority"
+msgstr ""
+
+#: peektabdo/cli.py:330
+msgid "Pinned"
+msgstr ""
+
+#: peektabdo/cli.py:330 peektabdo/cli.py:340
+msgid "yes"
+msgstr ""
+
+#: peektabdo/cli.py:332
+msgid "Due"
+msgstr ""
+
+#: peektabdo/cli.py:334
+msgid "End"
+msgstr ""
+
+#: peektabdo/cli.py:336 peektabdo/ui/task_editor.py:421
+msgid "Repeat"
+msgstr ""
+
+#: peektabdo/cli.py:338
+msgid "Snoozed until"
+msgstr ""
+
+#: peektabdo/cli.py:340 peektabdo/nlp.py:366 peektabdo/ui/task_row.py:317
+msgid "Nag"
+msgstr ""
+
+#: peektabdo/cli.py:343 peektabdo/ui/task_editor.py:349
+msgid "Tags"
+msgstr ""
+
+#: peektabdo/cli.py:346 peektabdo/ui/task_editor.py:313
+msgid "Checklist"
+msgstr ""
+
+#: peektabdo/cli.py:352 peektabdo/ui/task_editor.py:478
+msgid "Attachments"
+msgstr ""
+
+#: peektabdo/cli.py:360
+#, python-brace-format
+msgid "{app} command-line client (by {author})"
+msgstr ""
+
+#: peektabdo/cli.py:365 peektabdo/cli.py:527
+msgid "Output raw JSON."
+msgstr ""
+
+#: peektabdo/cli.py:366
+msgid "Override daemon Unix socket path."
+msgstr ""
+
+#: peektabdo/cli.py:367
+msgid "Connect via HTTP URL instead of Unix socket."
+msgstr ""
+
+#: peektabdo/cli.py:368
+msgid "Bearer token for HTTP API (prefer PEEKTABDO_API_TOKEN or --token-file)."
+msgstr ""
+
+#: peektabdo/cli.py:369
+msgid "Path to file containing Bearer token for HTTP API."
+msgstr ""
+
+#: peektabdo/cli.py:374
+msgid "Add a new task using natural language or flags."
+msgstr ""
+
+#: peektabdo/cli.py:375
+msgid "Task text (supports NLP dates, #tag, *list, @place, !high, !!nag)."
+msgstr ""
+
+#: peektabdo/cli.py:376
+msgid "Task description."
+msgstr ""
+
+#: peektabdo/cli.py:377
+msgid "Target list name or ID."
+msgstr ""
+
+#: peektabdo/cli.py:378
+msgid "Override due ISO-8601 timestamp."
+msgstr ""
+
+#: peektabdo/cli.py:379
+msgid "Override end ISO-8601 timestamp."
+msgstr ""
+
+#: peektabdo/cli.py:380
+msgid "Target place name or ID."
+msgstr ""
+
+#: peektabdo/cli.py:381
+msgid "Enable persistent Nag reminders."
+msgstr ""
+
+#: peektabdo/cli.py:382
+msgid "Priority (0-3 or low/medium/high)."
+msgstr ""
+
+#: peektabdo/cli.py:383
+msgid "Checklist item (repeatable)."
+msgstr ""
+
+#: peektabdo/cli.py:386
+msgid "List tasks."
+msgstr ""
+
+#: peektabdo/cli.py:395
+msgid "Search query."
+msgstr ""
+
+#: peektabdo/cli.py:399
+msgid "Show task details."
+msgstr ""
+
+#: peektabdo/cli.py:403
+msgid "Edit an existing task."
+msgstr ""
+
+#: peektabdo/cli.py:420
+msgid "Mark a task complete."
+msgstr ""
+
+#: peektabdo/cli.py:421
+msgid "Uncheck/restore a completed task."
+msgstr ""
+
+#: peektabdo/cli.py:422
+msgid "Skip the current occurrence of a recurring task."
+msgstr ""
+
+#: peektabdo/cli.py:423
+msgid "Restore a task from Trash."
+msgstr ""
+
+#: peektabdo/cli.py:428
+msgid "Snooze a task reminder."
+msgstr ""
+
+#: peektabdo/cli.py:430
+msgid "15m, 1h, tomorrow, or ISO-8601 timestamp."
+msgstr ""
+
+#: peektabdo/cli.py:432
+msgid "Move a task to Trash (or delete permanently with --hard)."
+msgstr ""
+
+#: peektabdo/cli.py:437
+msgid "Manage task checklist items."
+msgstr ""
+
+#: peektabdo/cli.py:448
+msgid "Manage task lists."
+msgstr ""
+
+#: peektabdo/cli.py:456
+msgid "Manage geofenced/Wi-Fi places."
+msgstr ""
+
+#: peektabdo/cli.py:472
+msgid "Manage task templates."
+msgstr ""
+
+#: peektabdo/cli.py:484
+msgid "Control the Pomodoro focus timer."
+msgstr ""
+
+#: peektabdo/cli.py:492
+msgid "Inspect or empty Trash."
+msgstr ""
+
+#: peektabdo/cli.py:500
+msgid "Export tasks to json, md, or ics."
+msgstr ""
+
+#: peektabdo/cli.py:503
+msgid "Import tasks from json or ics."
+msgstr ""
+
+#: peektabdo/cli.py:508
+msgid "Toggle the PeekTabDo side panel."
+msgstr ""
+
+#: peektabdo/cli.py:509
+msgid "Open the PeekTabDo panel to a view or task."
+msgstr ""
+
+#: peektabdo/cli.py:512
+msgid "Open the Quick Add input."
+msgstr ""
+
+#: peektabdo/cli.py:513
+msgid "Print the local HTTP API Bearer token."
+msgstr ""
+
+#: peektabdo/cli.py:514
+msgid "Show daemon health status."
+msgstr ""
+
+#: peektabdo/cli.py:515
+msgid "Stream live daemon events (SSE)."
+msgstr ""
+
+#: peektabdo/cli.py:542
+msgid "No API token found."
+msgstr ""
+
+#: peektabdo/cli.py:555
+msgid "Active tasks"
+msgstr ""
+
+#: peektabdo/cli.py:558 peektabdo/ui/settings_dialog.py:562
+msgid "Pomodoro"
+msgstr ""
+
+#: peektabdo/cli.py:600
+msgid "No tasks found."
+msgstr ""
+
+#: peektabdo/cli.py:668
+#, python-brace-format
+msgid "Snoozed until {ts}."
+msgstr ""
+
+#: peektabdo/cli.py:677
+msgid "Task permanently deleted."
+msgstr ""
+
+#: peektabdo/cli.py:677
+msgid "Task moved to Trash."
+msgstr ""
+
+#: peektabdo/cli.py:701
+msgid "Checklist item removed."
+msgstr ""
+
+#: peektabdo/cli.py:711
+msgid "default"
+msgstr ""
+
+#: peektabdo/cli.py:730
+msgid "No places configured."
+msgstr ""
+
+#: peektabdo/cli.py:740
+msgid "Wi-Fi"
+msgstr ""
+
+#: peektabdo/cli.py:742
+msgid "Matched places"
+msgstr ""
+
+#: peektabdo/cli.py:764
+msgid "Place removed."
+msgstr ""
+
+#: peektabdo/cli.py:776
+msgid "No templates saved."
+msgstr ""
+
+#: peektabdo/cli.py:788
+msgid "Template removed."
+msgstr ""
+
+#: peektabdo/cli.py:804
+msgid "paused"
+msgstr ""
+
+#: peektabdo/cli.py:806
+msgid "running"
+msgstr ""
+
+#: peektabdo/cli.py:806
+msgid "idle"
+msgstr ""
+
+#: peektabdo/cli.py:825 peektabdo/ui/drawer.py:1229
+msgid "Trash is empty."
+msgstr ""
+
+#: peektabdo/cli.py:834
+#, python-brace-format
+msgid "Deleted {n} trashed tasks."
+msgstr ""
+
+#: peektabdo/cli.py:849
+#, python-brace-format
+msgid "Exported {fmt} to {path}."
+msgstr ""
+
+#: peektabdo/cli.py:856
+msgid "Import input exceeds maximum size of 10 MiB."
+msgstr ""
+
+#: peektabdo/cli.py:861
+msgid "Import file exceeds maximum size of 10 MiB."
+msgstr ""
+
+#: peektabdo/cli.py:869
+#, python-brace-format
+msgid "Import complete: {counts}"
+msgstr ""
+
+#: peektabdo/cli.py:874
+msgid "Panel toggled."
+msgstr ""
+
+#: peektabdo/cli.py:884
+msgid "Panel opened."
+msgstr ""
+
+#: peektabdo/cli.py:889
+msgid "Quick Add opened."
+msgstr ""
+
+#: peektabdo/cli.py:909
+msgid ""
+"Warning: --token exposes secrets in process listings; prefer "
+"PEEKTABDO_API_TOKEN or --token-file."
+msgstr ""
+
+#: peektabdo/daemon.py:327
+msgid "Next occurrence scheduled"
+msgstr ""
+
+#: peektabdo/daemon.py:329 peektabdo/ui/drawer.py:1532
+msgid "Moved to Trash"
+msgstr ""
+
+#: peektabdo/daemon.py:331
+msgid "Marked as completed"
+msgstr ""
+
+#: peektabdo/daemon.py:333
+#, python-brace-format
+msgid "Completed: {title}"
+msgstr ""
+
+#: peektabdo/daemon.py:357
+#, python-brace-format
+msgid "Snoozed: {title}"
+msgstr ""
+
+#: peektabdo/daemon.py:358
+#, python-brace-format
+msgid "Reminder snoozed until {when}"
+msgstr ""
+
+#: peektabdo/daemon.py:465
+#, python-brace-format
+msgid "{app} background daemon (by {author})"
+msgstr ""
+
+#: peektabdo/daemon.py:470
+msgid "Path to SQLite database file."
+msgstr ""
+
+#: peektabdo/daemon.py:471
+msgid "Path to JSON config file."
+msgstr ""
+
+#: peektabdo/daemon.py:472
+msgid "Path to API Bearer token file."
+msgstr ""
+
+#: peektabdo/daemon.py:473
+msgid "Path to Unix domain socket."
+msgstr ""
+
+#: peektabdo/daemon.py:474
+msgid "Loopback host for HTTP API."
+msgstr ""
+
+#: peektabdo/daemon.py:475
+msgid "Port for HTTP API."
+msgstr ""
+
+#: peektabdo/daemon.py:476
+msgid "Disable loopback HTTP listener."
+msgstr ""
+
+#: peektabdo/daemon.py:477
+msgid "Disable D-Bus service."
+msgstr ""
+
+#: peektabdo/daemon.py:479
+msgid "Disable desktop notifications."
+msgstr ""
+
+#: peektabdo/daemon.py:482
+msgid "Disable Wi-Fi/geofence monitoring."
+msgstr ""
+
+#: peektabdo/nlp.py:248
+msgid "Low priority"
+msgstr ""
+
+#: peektabdo/nlp.py:250
+msgid "Medium priority"
+msgstr ""
+
+#: peektabdo/nlp.py:252
+msgid "High priority"
+msgstr ""
+
+#: peektabdo/nlp.py:253
+msgid "No priority"
+msgstr ""
+
+#: peektabdo/nlp.py:438
+#, python-brace-format
+msgid "{rule} after completion"
+msgstr ""
+
+#: peektabdo/nlp.py:452
+#, python-brace-format
+msgid "Every last {day}"
+msgstr ""
+
+#: peektabdo/nlp.py:466 peektabdo/nlp.py:521 peektabdo/recurrence.py:370
+#: peektabdo/recurrence.py:403
+#, python-brace-format
+msgid "Every {day}"
+msgstr ""
+
+#: peektabdo/nlp.py:485 peektabdo/nlp.py:543
+#, python-brace-format
+msgid "Every {unit}"
+msgstr ""
+
+#: peektabdo/nlp.py:487
+#, python-brace-format
+msgid "Every {n} {unit}"
+msgstr ""
+
+#: peektabdo/nlp.py:500 peektabdo/nlp.py:556 peektabdo/recurrence.py:359
+msgid "Every weekday"
+msgstr ""
+
+#: peektabdo/nlp.py:524 peektabdo/recurrence.py:376
+#, python-brace-format
+msgid "Every {days}"
+msgstr ""
+
+#: peektabdo/nlp.py:685 peektabdo/notifications.py:30
+#: peektabdo/ui/task_row.py:73
+msgid "Tomorrow"
+msgstr ""
+
+#: peektabdo/nlp.py:692 peektabdo/ui/drawer.py:35
+#: peektabdo/ui/settings_dialog.py:32 peektabdo/ui/task_row.py:71
+msgid "Today"
+msgstr ""
+
+#: peektabdo/notifications.py:32
+msgid "Tonight"
+msgstr ""
+
+#: peektabdo/notifications.py:34
+#, python-brace-format
+msgid "+{n} min"
+msgstr ""
+
+#: peektabdo/notifications.py:37
+msgid "+1 hour"
+msgstr ""
+
+#: peektabdo/notifications.py:37
+#, python-brace-format
+msgid "+{n} hours"
+msgstr ""
+
+#: peektabdo/notifications.py:40
+msgid "+1 day"
+msgstr ""
+
+#: peektabdo/notifications.py:40
+#, python-brace-format
+msgid "+{n} days"
+msgstr ""
+
+#: peektabdo/notifications.py:57 peektabdo/ui/settings_dialog.py:1139
+msgid "Complete"
+msgstr ""
+
+#: peektabdo/notifications.py:60 peektabdo/ui/settings_dialog.py:1139
+msgid "Open"
+msgstr ""
+
+#: peektabdo/notifications.py:212
+#, python-brace-format
+msgid "Urgent reminder: {title}"
+msgstr ""
+
+#: peektabdo/notifications.py:214
+#, python-brace-format
+msgid "Arrived: {title}"
+msgstr ""
+
+#: peektabdo/notifications.py:216
+#, python-brace-format
+msgid "Left: {title}"
+msgstr ""
+
+#: peektabdo/notifications.py:218
+#, python-brace-format
+msgid "Reminder: {title}"
+msgstr ""
+
+#: peektabdo/notifications.py:224
+#, python-brace-format
+msgid "Due: {due}"
+msgstr ""
+
+#: peektabdo/notifications.py:226
+msgid "Task reminder"
+msgstr ""
+
+#: peektabdo/pomodoro.py:197 peektabdo/pomodoro.py:203
+msgid "Pomodoro complete"
+msgstr ""
+
+#: peektabdo/pomodoro.py:198
+msgid "Great focus! Time for a long break."
+msgstr ""
+
+#: peektabdo/pomodoro.py:204
+msgid "Focus session finished. Time for a short break."
+msgstr ""
+
+#: peektabdo/pomodoro.py:212
+msgid "Break is over"
+msgstr ""
+
+#: peektabdo/pomodoro.py:213
+msgid "Ready to start your next focus session."
+msgstr ""
+
+#: peektabdo/recurrence.py:352
+msgid "Every day"
+msgstr ""
+
+#: peektabdo/recurrence.py:354
+#, python-brace-format
+msgid "Every {n} day"
+msgid_plural "Every {n} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:361
+msgid "Every weekend"
+msgstr ""
+
+#: peektabdo/recurrence.py:364
+msgid "Every week"
+msgstr ""
+
+#: peektabdo/recurrence.py:366
+#, python-brace-format
+msgid "Every {n} week"
+msgid_plural "Every {n} weeks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:372
+#, python-brace-format
+msgid "Every {n} weeks on {day}"
+msgstr ""
+
+#: peektabdo/recurrence.py:378
+#, python-brace-format
+msgid "Every {n} weeks on {days}"
+msgstr ""
+
+#: peektabdo/recurrence.py:391
+#, python-brace-format
+msgid "Every {ord} {day}"
+msgstr ""
+
+#: peektabdo/recurrence.py:393
+#, python-brace-format
+msgid "Every {n} months on the {ord} {day}"
+msgstr ""
+
+#: peektabdo/recurrence.py:405
+#, python-brace-format
+msgid "Every {n} months on the {day}"
+msgstr ""
+
+#: peektabdo/recurrence.py:408
+msgid "Every month"
+msgstr ""
+
+#: peektabdo/recurrence.py:410
+#, python-brace-format
+msgid "Every {n} month"
+msgid_plural "Every {n} months"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:414
+msgid "Every year"
+msgstr ""
+
+#: peektabdo/recurrence.py:416
+#, python-brace-format
+msgid "Every {n} year"
+msgid_plural "Every {n} years"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:420
+msgid "Every hour"
+msgstr ""
+
+#: peektabdo/recurrence.py:422
+#, python-brace-format
+msgid "Every {n} hour"
+msgid_plural "Every {n} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:426
+msgid "Every minute"
+msgstr ""
+
+#: peektabdo/recurrence.py:428
+#, python-brace-format
+msgid "Every {n} minute"
+msgid_plural "Every {n} minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/recurrence.py:434
+#, python-brace-format
+msgid "{desc} after completion"
+msgstr ""
+
+#: peektabdo/ui/app.py:387 peektabdo/ui/drawer.py:1732
+msgid "Export PeekTabDo Data"
+msgstr ""
+
+#: peektabdo/ui/app.py:391 peektabdo/ui/drawer.py:1768
+msgid "Import PeekTabDo Data"
+msgstr ""
+
+#: peektabdo/ui/app.py:407 peektabdo/ui/drawer.py:1747
+msgid "Export failed"
+msgstr ""
+
+#: peektabdo/ui/app.py:413 peektabdo/ui/drawer.py:1757
+#, python-brace-format
+msgid "Exported to {name}"
+msgstr ""
+
+#: peektabdo/ui/app.py:416 peektabdo/ui/drawer.py:1759
+msgid "Failed to write export file"
+msgstr ""
+
+#: peektabdo/ui/app.py:433 peektabdo/ui/drawer.py:1782
+msgid "Failed to read import file"
+msgstr ""
+
+#: peektabdo/ui/app.py:440 peektabdo/ui/drawer.py:1787
+msgid "Import failed"
+msgstr ""
+
+#: peektabdo/ui/app.py:443 peektabdo/ui/drawer.py:1789
+#, python-brace-format
+msgid "Imported {name}"
+msgstr ""
+
+#: peektabdo/ui/app.py:458 peektabdo/ui/task_editor.py:1136
+msgid "Attach File"
+msgstr ""
+
+#: peektabdo/ui/app.py:512 peektabdo/ui/task_editor.py:1158
+msgid "Failed to attach file"
+msgstr ""
+
+#: peektabdo/ui/app.py:585 peektabdo/ui/task_editor.py:468
+#: peektabdo/ui/task_row.py:313
+msgid "Place"
+msgstr ""
+
+#: peektabdo/ui/app.py:586
+#, python-brace-format
+msgid "Place trigger: {place}"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:36 peektabdo/ui/settings_dialog.py:33
+msgid "Upcoming"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:37 peektabdo/ui/settings_dialog.py:34
+msgid "Inbox"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:38 peektabdo/ui/settings_dialog.py:35
+msgid "Places"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:39 peektabdo/ui/settings_dialog.py:36
+msgid "Habits"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:40 peektabdo/ui/settings_dialog.py:37
+msgid "Lists"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:41 peektabdo/ui/drawer.py:47
+#: peektabdo/ui/settings_dialog.py:38 peektabdo/ui/task_row.py:331
+msgid "Completed"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:42 peektabdo/ui/settings_dialog.py:39
+msgid "Trash"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:46
+msgid "All"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:48 peektabdo/ui/task_row.py:331
+msgid "Deleted"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:52
+msgid "Any Priority"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:53 peektabdo/ui/task_editor.py:39
+msgid "High"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:54 peektabdo/ui/task_editor.py:39
+msgid "Medium"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:55 peektabdo/ui/task_editor.py:39
+msgid "Low"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:215 peektabdo/ui/drawer.py:343
+msgid "PeekTabDo"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:241 peektabdo/ui/drawer.py:655
+msgid "Unpin and return to screen edge"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:350 peektabdo/ui/guide_dialog.py:51
+msgid "Features & Guide"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:356 peektabdo/ui/settings_dialog.py:162
+msgid "Settings"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:364
+msgid "Pin panel open (interact with other windows)"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:370
+msgid "Close drawer (Esc)"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:380
+msgid "Connecting to PeekTabDo daemon..."
+msgstr ""
+
+#: peektabdo/ui/drawer.py:393
+msgid "Add task... (e.g. Call Alex tomorrow 3pm #work !high)"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:402
+msgid "Clear unsaved text"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:410
+msgid "Add description"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:416
+msgid "New from template"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:422
+msgid "Add task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:428
+msgid "New detailed task (full editor)"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:437
+msgid "Optional description or notes..."
+msgstr ""
+
+#: peektabdo/ui/drawer.py:477
+msgid "Search tasks..."
+msgstr ""
+
+#: peektabdo/ui/drawer.py:486 peektabdo/ui/drawer.py:1146
+msgid "All Tags"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:498 peektabdo/ui/drawer.py:1124
+msgid "All Lists"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:503
+msgid "+ List"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:512
+msgid "New list name"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:513 peektabdo/ui/task_editor.py:728
+msgid "Create"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:548
+msgid "Empty Trash"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:580
+msgid "Clear all unsaved text?"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:586
+msgid "Cancel"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:591
+msgid "Clear"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:657
+msgid "Pin panel open (movable & resizable window)"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:917
+msgid "Task not found"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:958
+msgid "Undo"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:970
+msgid "Restored unsaved draft"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1231
+msgid "No tasks here yet. Add one above!"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1392 peektabdo/ui/task_editor.py:1404
+msgid "Failed to create task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1454
+msgid "Failed to create list"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1469
+msgid "Failed to empty trash"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1471
+msgid "Trash emptied"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1488
+msgid "Failed to update task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1492
+msgid "Task completed"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1496
+msgid "Occurrence completed"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1528
+msgid "Failed to trash task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1546
+msgid "Failed to restore task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1549
+msgid "Task restored"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1561
+msgid "Failed to delete task"
+msgstr ""
+
+#: peektabdo/ui/drawer.py:1564
+msgid "Task deleted permanently"
+msgstr ""
+
+#: peektabdo/ui/edge_handle.py:50
+msgid "PeekTabDo Handle"
+msgstr ""
+
+#: peektabdo/ui/edge_handle.py:64
+msgid "Click or swipe inward to open PeekTabDo"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:47 peektabdo/ui/places_dialog.py:53
+#: peektabdo/ui/settings_dialog.py:158 peektabdo/ui/templates_dialog.py:51
+msgid "Back (Esc)"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:70
+msgid "Edge Panel & Controls"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:73
+msgid "Open & Close"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:74
+msgid ""
+"Click or swipe the edge handle inward. Press Esc or click outside to close."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:78
+msgid "Pin Panel (Movable Window)"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:79
+msgid ""
+"Toggle the pin icon in the header to detach the drawer into a movable, "
+"resizable window. Unpin to snap back to the edge."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:83
+msgid "Handle Status Indicator"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:84
+msgid ""
+"Glowing outline & optional halo (or micro dot / off) signals overdue/Nag "
+"alerts or active Pomodoro timers."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:88
+msgid "Global Shortcuts"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:89
+msgid ""
+"Bind Super+T to 'peektabdo toggle' and Super+Shift+T to 'peektabdo quick-"
+"add' in Cinnamon keyboard settings."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:94
+msgid "Quick Add Smart Syntax (NLP)"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:97
+msgid "Dates & Times"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:98
+msgid ""
+"Examples: 'in 20 sec', 'in 15 min', 'tomorrow at 18:30', 'Friday 2pm-4pm', "
+"'2026-12-31'."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:102
+msgid "Repeating Schedules"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:103
+msgid ""
+"Examples: 'every day at 09:00', 'weekdays', 'every 14 days after "
+"completion', 'every 15th'."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:107
+msgid "Tags, Lists & Places"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:108
+msgid ""
+"Use #tag for tags, *ListName to choose a list, and @PlaceName to attach a Wi-"
+"Fi/location trigger."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:112
+msgid "Priority & Nag Mode"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:113
+msgid ""
+"Use !low, !med, !high for priority and !!nag for persistent repeating alerts."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:117
+msgid "New Detailed Task"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:118
+msgid ""
+"Click the full-editor button next to Quick Add to create a task with all "
+"fields (pre-filling any typed NLP text)."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:122
+msgid "Custom View Tabs"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:123
+msgid ""
+"Hide or reorder Today, Upcoming, Inbox, and other tabs in Settings → Tasks → "
+"View Tabs. Use the mouse wheel to scroll the bar."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:127
+msgid "Unsaved Draft Memory"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:128
+msgid ""
+"Text typed in Quick Add or the task editor stays saved if you close the "
+"drawer; use the clear icon to discard it."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:133
+msgid "Tasks, Checklists & Reordering"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:136
+msgid "Descriptions & Clickable Links"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:137
+msgid ""
+"Add multi-line notes; URLs automatically appear as clickable chips inside "
+"the task editor."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:141
+msgid "Nested Checklists"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:142
+msgid ""
+"Add subtasks inside any reminder, track progress inline, and check items "
+"without opening the editor."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:146
+msgid "All Day Toggle"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:147
+msgid ""
+"Flip 'All day' above Start/End times in the editor to hide clock pickers for "
+"date-only reminders."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:151
+msgid "Vertical Drag & Drop"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:152
+msgid ""
+"Drag any task row vertically (outside buttons) to manually reorder your list "
+"across priorities."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:156
+msgid "Completed-to-Trash & Undo"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:157
+msgid ""
+"Completed tasks move to Trash with a 'Completed' badge and 5s Undo "
+"(toggleable in Settings → Tasks)."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:162
+msgid "Notifications, Snooze & Nag Mode"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:165
+msgid "Interactive Action Buttons"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:166
+msgid ""
+"Notifications include Complete, customizable Snooze presets, and Open "
+"directly to the task editor."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:170
+msgid "Custom Snooze Presets"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:171
+msgid ""
+"Choose 1 to 4 buttons (e.g. 5m, 15m, 1h, 2d, tonight, tomorrow) in Settings "
+"→ Tasks → Notifications & Snooze."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:175
+msgid "Confirmation & Snooze Badge"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:176
+msgid ""
+"Clicking an action closes the banner, shows a brief confirmation, and adds a "
+"💤 HH:MM badge on the task."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:180
+msgid "Persistent Nag Mode"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:181
+msgid ""
+"Urgent reminders repeat until handled. Optionally keep Nag active after a "
+"snooze expires."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:187
+msgid "Habits, Pomodoro, Mint Calendar & Templates"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:191
+msgid "Habit Streaks & Skip"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:192
+msgid ""
+"Completing a recurring task resets its checklist and grows its 🔥 streak; "
+"Skip advances without resetting it."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:196
+msgid "Pomodoro Focus Bar"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:197
+msgid ""
+"Press play on any task to start focus/break cycles with Pause, Resume, Skip, "
+"and Stop controls."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:201
+msgid "Mint Calendar Sync"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:202
+msgid ""
+"Dated reminders mirror into a read-only 'PeekTabDo' calendar in Mint "
+"Calendar with no double alerts. Control completed tasks and recurrence "
+"preview ('Occurrences in Calendar') in Settings → Tasks → Mint Calendar."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:206
+msgid "Reusable Templates"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:207
+msgid ""
+"Save any task as a template from the editor; reuse it from Quick Add or "
+"Settings → Tasks → Saved Templates."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:211
+msgid "File & URL Attachments"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:212
+msgid ""
+"Attach web links or local files inside the task editor. Executable scripts "
+"open their folder for safety."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:217
+msgid "Places & Wi-Fi Triggers"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:220
+msgid "Location-Based Reminders"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:221
+msgid ""
+"Save Wi-Fi SSIDs/BSSIDs or geofences in Settings → Focus & Wi-Fi → Saved "
+"Places & Wi-Fi Networks."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:225
+msgid "Enter / Leave Triggers"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:226
+msgid ""
+"Bind reminders to fire On Enter, On Leave, or Both with debounce to avoid "
+"duplicate alerts."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:232
+msgid "Import/Export, Sync & Automation"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:236
+msgid "Private Import & Export"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:237
+msgid ""
+"Export/import JSON, Markdown, or .ics from Settings → API & About (saved "
+"with private 0600 permissions)."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:241
+msgid "Plugin Sync Ready"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:242
+msgid ""
+"Built with a provider sync engine and change log ready for CalDAV, Google "
+"Tasks, or custom backends."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:246
+msgid "CLI, REST/SSE & D-Bus"
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:247
+msgid ""
+"Control tasks from scripts or future assistants via 'peektabdo --json', "
+"'peektabdo watch', localhost REST, and D-Bus."
+msgstr ""
+
+#: peektabdo/ui/guide_dialog.py:252
+msgid "Open Settings"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:57
+msgid "Places & Wi-Fi"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:76
+msgid "Saved Places"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:80
+msgid "Add or Edit Place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:82
+msgid "Place name"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:85
+msgid "Wi-Fi SSIDs (comma-separated)"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:89
+msgid "Quick fill Wi-Fi"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:90
+msgid "Add the currently connected network or pick a saved SSID"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:92
+msgid "Use Current Wi-Fi"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:98
+msgid "Known SSIDs"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:101
+msgid "Add selected SSID"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:106
+msgid "Latitude (optional)"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:109
+msgid "Longitude (optional)"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:113
+msgid "Radius (meters)"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:120
+msgid "New Place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:124 peektabdo/ui/places_dialog.py:232
+msgid "Save Place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:145
+msgid "Failed to load places"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:170
+msgid "No saved Wi-Fi networks"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:180
+msgid "No places configured yet"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:191
+#, python-brace-format
+msgid "Wi-Fi: {ssids}"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:196
+msgid "No triggers set"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:201
+msgid "Edit place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:209
+msgid "Delete place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:223
+msgid "Update Place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:246
+msgid "Not connected to a Wi-Fi network"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:249
+#, python-brace-format
+msgid "Added Wi-Fi: {ssid}"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:261
+msgid "Place name is required"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:270
+msgid "Invalid latitude or longitude"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:283
+msgid "Failed to save place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:285
+msgid "Place saved"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:303
+msgid "Failed to delete place"
+msgstr ""
+
+#: peektabdo/ui/places_dialog.py:305
+msgid "Place deleted"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:68 peektabdo/ui/pomodoro_bar.py:165
+msgid "Pause timer"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:75
+msgid "Skip phase"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:82
+msgid "Stop timer"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:117
+msgid "Focus"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:119
+msgid "Short Break"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:121
+msgid "Long Break"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:122
+msgid "Idle"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:149
+#, python-brace-format
+msgid "{phase} (Paused)"
+msgstr ""
+
+#: peektabdo/ui/pomodoro_bar.py:161
+msgid "Resume timer"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:43
+msgid "Right"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:44
+msgid "Left"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:45
+msgid "Top"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:46
+msgid "Bottom"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:49
+msgid "Center"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:50
+msgid "Start (Top / Left)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:51
+msgid "End (Bottom / Right)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:52
+msgid "Fill edge"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:53
+msgid "Custom (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:56
+msgid "System"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:57
+msgid "Light"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:58
+msgid "Dark"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:61
+msgid "Glowing outline"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:62
+msgid "Micro dot"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:63
+msgid "Off"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:66
+msgid "Adwaita Blue"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:67
+msgid "Indigo"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:68
+msgid "Purple"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:69
+msgid "Rose"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:70
+msgid "Adwaita Red"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:71
+msgid "Coral"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:72
+msgid "Warm Gold"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:73
+msgid "Amber"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:74
+msgid "Emerald"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:75
+msgid "Teal"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:76
+msgid "Cyan"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:77
+msgid "Graphite"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:182
+msgid "Edge"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:183
+msgid "Appearance"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:184
+msgid "Tasks"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:185
+msgid "Focus & Wi-Fi"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:186
+msgid "API & About"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:258
+msgid "Restart the daemon to apply HTTP API changes"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:279
+msgid "Failed to save setting"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:291 peektabdo/ui/settings_dialog.py:1275
+msgid "Connected"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:291 peektabdo/ui/settings_dialog.py:1275
+msgid "Disconnected (retrying...)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:301
+msgid "Edge & Drawer Position"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:303
+msgid "Screen edge"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:313
+msgid "Drawer position along edge"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:322
+msgid "Drawer offset (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:332
+msgid "Drawer width (px)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:341
+msgid "Drawer height (px)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:350
+msgid "Handle Appearance & Position"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:353
+msgid "Handle offset along edge (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:362
+msgid "Handle length (px)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:371
+msgid "Handle thickness (px)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:380
+msgid "Handle opacity (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:447
+msgid "Theme & Colors"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:449
+msgid "Color scheme"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:462
+msgid "Use system accent color"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:463
+msgid "Disable to pick a custom accent color for PeekTabDo"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:475
+msgid "Accent color"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:489 peektabdo/ui/settings_dialog.py:521
+#: peektabdo/ui/settings_dialog.py:596 peektabdo/ui/settings_dialog.py:615
+#: peektabdo/ui/settings_dialog.py:921
+msgid "Apply"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:498
+msgid "Edge Handle Color"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:500
+msgid "Custom handle color"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:501
+msgid "Give the edge handle its own color independent of the accent"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:530
+msgid "Edge Handle Indicator"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:535
+msgid "Indicator style"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:544
+msgid "Soft halo glow"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:545
+msgid "Add a subtle diffused halo around the illuminated outline"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:556
+msgid "Preview on handle"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:557
+msgid "Temporarily show a state on the edge handle while customizing"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:562
+msgid "Live"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:562
+msgid "Urgent"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:583
+msgid "Urgent indicator color (overdue / Nag)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:602
+msgid "Pomodoro indicator color (active timer)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:623
+msgid "Surface & Backdrop"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:626
+msgid "Drawer opacity (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:637
+msgid "Corner radius (px)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:646
+msgid "Backdrop dim (%)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:647
+msgid "Subtle darkening behind the open drawer"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:658
+msgid "Reset Appearance to Defaults"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:702
+msgid "Enter a valid hex color like #e01b24"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:717
+msgid "Enter a valid hex color like #f6a609"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:732 peektabdo/ui/settings_dialog.py:746
+msgid "Enter a valid hex color like #3584e4"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:803
+msgid "Appearance reset to defaults"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:811
+msgid "Tasks & Trash"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:814
+msgid "Completed tasks move to Trash"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:815
+msgid "Shows completed non-recurring tasks in Trash with a Completed badge"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:825
+msgid "Trash retention (days)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:826
+msgid "0 disables automatic trash purging"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:835
+msgid "Default Nag interval (min)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:860
+msgid "View Tabs"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:861
+msgid "Choose which tabs appear in the panel and arrange their order."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:863
+msgid "Reset"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:872 peektabdo/ui/templates_dialog.py:55
+msgid "Templates"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:874 peektabdo/ui/templates_dialog.py:74
+msgid "Saved Templates"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:875
+msgid "Create tasks from reusable templates or remove old ones"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:878 peektabdo/ui/settings_dialog.py:1215
+msgid "Manage"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:895
+msgid "Notifications & Snooze"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:898
+msgid "Resume Nag after snooze"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:899
+msgid "Keep nagging repeatedly after a snoozed alert expires"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:909
+msgid "Show action confirmation"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:910
+msgid "Display a brief notice after clicking Complete or Snooze"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:919
+msgid "Snooze presets (e.g. 15m, 1h, tomorrow)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:929
+msgid "Notification buttons preview"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:934
+msgid "Quick presets"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:955
+msgid "Mint Calendar"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:957
+msgid ""
+"Mirror dated reminders into a read-only 'PeekTabDo' calendar in Mint "
+"Calendar with notifications off."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:962
+msgid "Sync with Mint Calendar"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:963
+msgid "Automatically updates when dated tasks change"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:973
+msgid "Keep completed tasks in Calendar"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:974
+msgid "Shows completed tasks with their original title"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:984
+msgid "Default event duration (min)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:996
+msgid "Calendar status"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:997
+msgid "Checking..."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:999
+msgid "Sync now"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1004
+msgid "Open Calendar"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1024
+msgid "Unavailable"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1026
+msgid "Mint Calendar (Clockenstein) not found"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1028
+#, python-brace-format
+msgid "Sync error: {err}"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1030
+msgid "Disabled"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1032
+#, python-brace-format
+msgid "{count} event(s) synced"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1040
+msgid "Unable to query status"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1049
+msgid "Mint Calendar sync failed"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1052
+msgid "Mint Calendar synced"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1059
+msgid "Mint Calendar is not installed"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1070
+msgid "Failed to launch Mint Calendar"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1111
+msgid "At least one view tab must remain visible"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1134
+msgid "View tabs reset to defaults"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1157
+msgid "Use 1 to 4 presets like: 5m, 15m, 1h, 2d, tonight, tomorrow"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1168
+msgid "Pomodoro Timer"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1171
+msgid "Focus duration (min)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1180
+msgid "Short break (min)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1189
+msgid "Long break (min)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1198
+msgid "Cycles before long break"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1208
+msgid "Location & Wi-Fi Triggers"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1211
+msgid "Saved Places & Wi-Fi Networks"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1212
+msgid "Configure Wi-Fi SSIDs and geofences for location reminders"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1225
+msgid "Enable Wi-Fi monitoring"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1230
+msgid "Enable GeoClue2 GPS/location"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1236
+msgid "Allow IP geolocation fallback"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1237
+msgid "Off by default for privacy."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1244
+msgid "Poll interval (seconds)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1253
+msgid "Debounce delay (seconds)"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1271
+msgid "Local REST / SSE API"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1274
+msgid "Daemon status"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1280
+msgid "Enable local HTTP API"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1281
+msgid "Listens only on 127.0.0.1 with Bearer token auth."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1288
+msgid "HTTP port"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1297
+msgid "Bearer API Token"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1300
+msgid "Copy Token"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1308
+msgid "Sync Providers"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1309
+msgid "Plugin-ready sync architecture. Providers can be connected here."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1313
+msgid "Import & Export"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1314
+msgid "Export data"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1322
+msgid "Import data"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1331
+msgid "About"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1332
+#, python-brace-format
+msgid "Version {v}"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1333
+msgid "Author"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1334
+msgid "License"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1334
+msgid "MIT License"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1335
+msgid "App ID"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1340
+msgid ""
+"Interactive Edge Panel To-Do and Reminder app with CLI, D-Bus, and local "
+"REST/SSE APIs."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1353
+msgid "API token file not found"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1359
+msgid "Bearer token copied to clipboard"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1364
+msgid "Unable to query sync providers"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1370
+msgid "No sync providers active yet"
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1371
+msgid "Ready for CalDAV, Google Tasks, Todoist, or custom plugins."
+msgstr ""
+
+#: peektabdo/ui/settings_dialog.py:1378
+msgid "Provider"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:30 peektabdo/ui/task_editor.py:39
+#: peektabdo/ui/task_editor.py:654
+msgid "None"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:31
+msgid "Daily"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:32
+msgid "Weekdays"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:33
+msgid "Weekly"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:34
+msgid "Monthly"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:35
+msgid "Yearly"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:36 peektabdo/ui/task_editor.py:426
+msgid "Custom RRULE"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:40
+msgid "On calendar schedule"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:40
+msgid "After completion"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:41
+msgid "On Enter"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:41
+msgid "On Leave"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:41
+msgid "Both"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:102
+msgid "Invalid link or path"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:113
+msgid "Refusing to open non-local file URI"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:120
+msgid "Unsupported file link"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:124
+msgid "File not found"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:130
+msgid "Opened containing folder instead of executing file"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:135
+msgid "Failed to open file"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:143
+msgid "Failed to open link"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:147
+msgid "Unsupported link scheme"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:174
+msgid "Enter a due date before setting a time"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:180
+msgid "Invalid due date (use YYYY-MM-DD)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:191
+msgid "Invalid start time (use HH:MM)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:201
+msgid "Invalid end time (use HH:MM)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:262
+msgid "Back to tasks"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:266 peektabdo/ui/task_editor.py:566
+msgid "Task Details"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:271 peektabdo/ui/task_editor.py:567
+msgid "Save"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:289
+msgid "Task title"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:294
+msgid "Description / Notes"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:322
+msgid "Add checklist item..."
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:328
+msgid "Add item"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:334
+msgid "Organization"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:336
+msgid "List"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:343
+msgid "Pin to top"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:361
+msgid "Add tag name..."
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:366
+msgid "Add"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:372
+msgid "Time & Schedule"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:382
+msgid "Pick due date"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:390
+msgid "Due date"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:394
+msgid "All day"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:401
+msgid "Start time"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:408
+msgid "End time"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:413
+msgid "Reminder offset (min before)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:419
+msgid "Recurrence & Habits"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:430
+msgid "Repeat mode"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:436
+msgid "Occurrences in Calendar"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:438
+msgid "1 = show next occurrence only after completing the current one"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:444
+msgid "Track as Habit"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:447
+msgid "Habit streak"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:448
+msgid "Skip occurrence"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:457
+msgid "Persistent Nag Alerts"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:458
+msgid "Enable Nag mode"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:462
+msgid "Repeat interval (minutes)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:467
+msgid "Place / Wi-Fi Trigger"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:471
+msgid "Trigger when"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:483
+msgid "Add File"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:488
+msgid "Add URL"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:499
+msgid "Optional label"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:500
+msgid "Attach URL"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:522
+msgid "Save as Template"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:527
+msgid "Start Pomodoro"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:533
+msgid "Move to Trash"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:539
+msgid "Restore"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:544
+msgid "Delete Permanently"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:580
+msgid "Inbox (Default)"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:645
+#, python-brace-format
+msgid "Current: {cur} · Best: {best}"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:727
+msgid "New Task"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:989
+msgid "Remove item"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1013
+msgid "Failed to add checklist item"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1048
+msgid "Failed to update checklist item"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1080
+msgid "Failed to remove checklist item"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1093
+msgid "No attachments"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1180 peektabdo/ui/task_editor.py:1198
+msgid "Invalid URL"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1192
+msgid "Only http:// and https:// URLs are allowed"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1219
+msgid "Failed to attach URL"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1242
+msgid "Failed to remove attachment"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1295
+msgid "Failed to skip occurrence"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1297
+msgid "Skipped occurrence"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1311
+msgid "Failed to save template"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1313
+msgid "Saved as template"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1321
+msgid "Task title cannot be empty"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1408
+msgid "Task created"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1424
+msgid "Failed to save task"
+msgstr ""
+
+#: peektabdo/ui/task_editor.py:1428
+msgid "Task saved"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:43 peektabdo/ui/task_row.py:73
+msgid "Tom"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:134
+msgid "Drag vertically to reorder"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:197
+msgid "Restore task"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:205
+msgid "Delete permanently"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:215
+msgid "Toggle checklist"
+msgstr ""
+
+#: peektabdo/ui/task_row.py:222
+msgid "Start Pomodoro timer"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:75
+msgid "Save any task as a template from the task editor."
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:91
+msgid "Failed to load templates"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:102
+msgid "No templates saved yet"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:112
+#, python-brace-format
+msgid "{n} checklist item"
+msgid_plural "{n} checklist items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: peektabdo/ui/templates_dialog.py:118
+msgid "Untitled"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:122
+msgid "Use"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:132
+msgid "Delete template"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:146
+msgid "Failed to create task from template"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:148
+msgid "Task created from template"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:160
+msgid "Failed to delete template"
+msgstr ""
+
+#: peektabdo/ui/templates_dialog.py:162
+msgid "Template deleted"
+msgstr ""

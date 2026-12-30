@@ -1,0 +1,14 @@
+[Unit]
+Description=PeekTabDo Background Daemon (DB, Reminders, Location, REST/SSE API)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/peektabdo-daemon
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
