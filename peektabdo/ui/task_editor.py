@@ -22,6 +22,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # type: ignore
 
 from ..app_meta import LAYER_SHELL_SO
 from ..i18n import _
+from ..recurrence import InvalidRRuleError, validate_rrule
 from .client import ApiClient
 
 _URL_RE = re.compile(r"https?://[^\s<>\"')]+", re.IGNORECASE)
@@ -242,6 +243,7 @@ class TaskEditor(Gtk.Box):
 
         self._task: dict[str, Any] = {}
         self._lists: list[dict[str, Any]] = []
+        self._dropdown_lists: list[dict[str, Any]] = []
         self._tags: list[dict[str, Any]] = []
         self._places: list[dict[str, Any]] = []
         self._selected_tag_names: set[str] = set()
@@ -576,15 +578,26 @@ class TaskEditor(Gtk.Box):
         self._desc_buffer.set_text(str(task.get("description") or ""))
         self._refresh_url_chips()
 
-        # Lists dropdown
-        list_names = [_("Inbox (Default)")] + [str(lst.get("name") or "") for lst in self._lists]
+        # Lists dropdown (show real default Inbox once instead of duplicating it)
+        default_lists = [lst for lst in self._lists if lst.get("is_default")]
+        other_lists = [lst for lst in self._lists if not lst.get("is_default")]
+        self._dropdown_lists = default_lists + other_lists
+        if self._dropdown_lists:
+            list_names = [
+                _("{name} (Default)").format(name=str(lst.get("name") or _("Inbox")))
+                if lst.get("is_default")
+                else str(lst.get("name") or "")
+                for lst in self._dropdown_lists
+            ]
+        else:
+            list_names = [_("Inbox (Default)")]
         self._list_row.set_model(Gtk.StringList.new(list_names))
         selected_list_idx = 0
         cur_list_id = task.get("list_id")
-        if cur_list_id:
-            for idx, lst in enumerate(self._lists):
+        if cur_list_id and self._dropdown_lists:
+            for idx, lst in enumerate(self._dropdown_lists):
                 if lst.get("id") == cur_list_id:
-                    selected_list_idx = idx + 1
+                    selected_list_idx = idx
                     break
         self._list_row.set_selected(selected_list_idx)
 
@@ -756,7 +769,11 @@ class TaskEditor(Gtk.Box):
         start, end = self._desc_buffer.get_bounds()
         description = self._desc_buffer.get_text(start, end, False)
         list_idx = int(self._list_row.get_selected())
-        list_id = self._lists[list_idx - 1].get("id") if 0 < list_idx <= len(self._lists) else None
+        list_id = (
+            self._dropdown_lists[list_idx].get("id")
+            if 0 <= list_idx < len(self._dropdown_lists)
+            else None
+        )
         place_idx = int(self._place_row.get_selected())
         place_id = (
             self._places[place_idx - 1].get("id") if 0 < place_idx <= len(self._places) else None
@@ -767,6 +784,13 @@ class TaskEditor(Gtk.Box):
             rrule = self._rrule_entry.get_text().strip() if rule_val == "__custom__" else rule_val
         else:
             rrule = self._rrule_entry.get_text().strip()
+
+        if rrule:
+            try:
+                rrule = validate_rrule(rrule) or ""
+            except InvalidRRuleError:
+                self._on_toast(_("Invalid recurrence rule (RRULE)"))
+                return
         rec_mode_idx = int(self._rec_mode_row.get_selected())
         rec_mode = _REC_MODES[rec_mode_idx][0] if 0 <= rec_mode_idx < len(_REC_MODES) else "calendar"
         trig_idx = int(self._place_trigger_row.get_selected())
@@ -1325,7 +1349,11 @@ class TaskEditor(Gtk.Box):
         description = self._desc_buffer.get_text(start, end, False)
 
         list_idx = int(self._list_row.get_selected())
-        list_id = self._lists[list_idx - 1].get("id") if 0 < list_idx <= len(self._lists) else None
+        list_id = (
+            self._dropdown_lists[list_idx].get("id")
+            if 0 <= list_idx < len(self._dropdown_lists)
+            else None
+        )
 
         place_idx = int(self._place_row.get_selected())
         place_id = (
@@ -1349,6 +1377,13 @@ class TaskEditor(Gtk.Box):
             rrule = self._rrule_entry.get_text().strip() if rule_val == "__custom__" else rule_val
         else:
             rrule = self._rrule_entry.get_text().strip()
+
+        if rrule:
+            try:
+                rrule = validate_rrule(rrule) or ""
+            except InvalidRRuleError:
+                self._on_toast(_("Invalid recurrence rule (RRULE)"))
+                return
 
         rec_mode_idx = int(self._rec_mode_row.get_selected())
         rec_mode = _REC_MODES[rec_mode_idx][0] if 0 <= rec_mode_idx < len(_REC_MODES) else "calendar"

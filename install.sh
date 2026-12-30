@@ -7,7 +7,9 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BIN_DIR="${HOME}/.local/bin"
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
-LAYER_SHELL_SO="/usr/lib/x86_64-linux-gnu/libgtk4-layer-shell.so.0"
+DESKTOP_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/applications"
+DESKTOP_FILE="${DESKTOP_DIR}/io.github.atomicdonuts.PeekTabDo.desktop"
+LAYER_SHELL_SONAME="libgtk4-layer-shell.so.0"
 
 if [[ "${REPO_DIR}" == *:* || "${REPO_DIR}" == *$'\n'* || "${REPO_DIR}" == *$'\r'* ]]; then
     echo "Error: Repository path must not contain ':' or newline characters: ${REPO_DIR}" >&2
@@ -53,12 +55,19 @@ if [[ "$MODE" == "uninstall" ]]; then
     systemctl --user disable --now peektabdo-ui.service peektabdo-daemon.service 2>/dev/null || true
     rm -f "${SYSTEMD_DIR}/peektabdo-daemon.service" "${SYSTEMD_DIR}/peektabdo-ui.service"
     rm -f "${BIN_DIR}/peektabdo" "${BIN_DIR}/peektabdo-daemon" "${BIN_DIR}/peektabdo-ui"
+    rm -f "${DESKTOP_FILE}"
     systemctl --user daemon-reload 2>/dev/null || true
     echo "PeekTabDo uninstalled. User data under ~/.local/share/peektabdo and ~/.config/peektabdo was preserved."
     exit 0
 fi
 
-mkdir -p "${BIN_DIR}" "${SYSTEMD_DIR}"
+mkdir -p "${BIN_DIR}" "${SYSTEMD_DIR}" "${DESKTOP_DIR}"
+
+if ! python3 -c "import gi, aiohttp, icalendar, dateutil" 2>/dev/null; then
+    echo "Warning: Some Python dependencies are missing (gi, aiohttp, icalendar, dateutil)." >&2
+    echo "Install them on Linux Mint / Ubuntu / Debian with:" >&2
+    echo "  sudo nala install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 libgtk4-layer-shell0 python3-dateutil python3-icalendar python3-aiohttp" >&2
+fi
 
 write_wrapper() {
     local target="$1"
@@ -74,11 +83,44 @@ write_wrapper() {
     mv -f "${tmp}" "${target}"
 }
 
-# Validate libgtk4-layer-shell.so.0 resolves inside /usr/lib/ and is not group/world-writable.
+# Discover libgtk4-layer-shell.so.0 across multiarch paths and validate permissions.
+find_layer_shell() {
+    local candidate=""
+    local resolved=""
+    if command -v ldconfig >/dev/null 2>&1; then
+        while IFS= read -r candidate; do
+            if [[ -n "${candidate}" && -f "${candidate}" ]]; then
+                resolved="$(readlink -f "${candidate}")"
+                if [[ "${resolved}" == /usr/lib/* || "${resolved}" == /usr/lib64/* ]]; then
+                    printf '%s' "${resolved}"
+                    return 0
+                fi
+            fi
+        done < <(ldconfig -p 2>/dev/null | awk -v soname="${LAYER_SHELL_SONAME}" '$1 == soname { print $NF }')
+    fi
+    if command -v dpkg-architecture >/dev/null 2>&1; then
+        local multiarch
+        multiarch="$(dpkg-architecture -qDEB_HOST_MULTIARCH 2>/dev/null || true)"
+        if [[ -n "${multiarch}" && -f "/usr/lib/${multiarch}/${LAYER_SHELL_SONAME}" ]]; then
+            printf '%s' "/usr/lib/${multiarch}/${LAYER_SHELL_SONAME}"
+            return 0
+        fi
+    fi
+    local dir
+    for dir in /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib/arm-linux-gnueabihf /usr/lib64 /usr/lib; do
+        if [[ -f "${dir}/${LAYER_SHELL_SONAME}" ]]; then
+            printf '%s' "${dir}/${LAYER_SHELL_SONAME}"
+            return 0
+        fi
+    done
+    return 1
+}
+
 PRELOAD_LINE=""
-if [[ -f "${LAYER_SHELL_SO}" ]]; then
+LAYER_SHELL_SO="$(find_layer_shell || true)"
+if [[ -n "${LAYER_SHELL_SO}" && -f "${LAYER_SHELL_SO}" ]]; then
     RESOLVED_SO="$(readlink -f "${LAYER_SHELL_SO}")"
-    if [[ "${RESOLVED_SO}" == /usr/lib/* ]]; then
+    if [[ "${RESOLVED_SO}" == /usr/lib/* || "${RESOLVED_SO}" == /usr/lib64/* ]]; then
         SO_MODE="$(stat -c '%a' "${RESOLVED_SO}")"
         if [[ $(( 8#${SO_MODE} & 0022 )) -eq 0 ]]; then
             RESOLVED_SO_Q="$(printf '%q' "${RESOLVED_SO}")"
@@ -87,7 +129,7 @@ if [[ -f "${LAYER_SHELL_SO}" ]]; then
             echo "Warning: Skipping LD_PRELOAD for group/world-writable ${RESOLVED_SO}" >&2
         fi
     else
-        echo "Warning: Skipping LD_PRELOAD for library outside /usr/lib/: ${RESOLVED_SO}" >&2
+        echo "Warning: Skipping LD_PRELOAD for library outside /usr/lib*: ${RESOLVED_SO}" >&2
     fi
 fi
 
@@ -115,6 +157,19 @@ exec python3 -m peektabdo.ui.app \"\$@\"
 
 install -m 0644 "${REPO_DIR}/systemd/peektabdo-daemon.service" "${SYSTEMD_DIR}/peektabdo-daemon.service"
 install -m 0644 "${REPO_DIR}/systemd/peektabdo-ui.service" "${SYSTEMD_DIR}/peektabdo-ui.service"
+
+cat > "${DESKTOP_FILE}" <<EOF
+[Desktop Entry]
+Type=Application
+Name=PeekTabDo
+Comment=Interactive Wayland side-tab To-Do and Reminder drawer
+Exec=${BIN_DIR}/peektabdo toggle
+Icon=checkbox-checked-symbolic
+Terminal=false
+NoDisplay=true
+Categories=Utility;
+EOF
+chmod 0644 "${DESKTOP_FILE}"
 
 systemctl --user daemon-reload 2>/dev/null || true
 

@@ -5,6 +5,8 @@ Author: AtomicDonuts
 
 from __future__ import annotations
 
+import copy
+import os
 import re
 import shutil
 import subprocess
@@ -106,7 +108,9 @@ class SettingsView(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
         self._client = client
-        self._config = dict(config)
+        self._config = copy.deepcopy(config)
+        self._last_saved_config = copy.deepcopy(config)
+        self._destroyed = False
         self._on_back = on_back
         self._on_config_updated = on_config_updated
         self._on_export_requested = on_export_requested
@@ -138,6 +142,7 @@ class SettingsView(Gtk.Box):
         self.connect("destroy", self._on_destroy)
 
     def _on_destroy(self, *_args: Any) -> None:
+        self._destroyed = True
         if self._on_indicator_preview_changed is not None:
             self._on_indicator_preview_changed(None)
         if self._debounce_source is not None:
@@ -273,14 +278,38 @@ class SettingsView(Gtk.Box):
         self._send_patch(patch)
         return False
 
+    def _rebuild_pages(self) -> None:
+        active = self._tab_stack.get_visible_child_name() or "edge"
+        self._loading = True
+        try:
+            for name in ("edge", "appearance", "tasks", "focus", "api"):
+                child = self._tab_stack.get_child_by_name(name)
+                if child is not None:
+                    self._tab_stack.remove(child)
+            self._tab_stack.add_named(self._wrap_scroll(self._build_edge_page()), "edge")
+            self._tab_stack.add_named(self._wrap_scroll(self._build_appearance_page()), "appearance")
+            self._tab_stack.add_named(self._wrap_scroll(self._build_tasks_page()), "tasks")
+            self._tab_stack.add_named(self._wrap_scroll(self._build_focus_location_page()), "focus")
+            self._tab_stack.add_named(self._wrap_scroll(self._build_api_sync_page()), "api")
+            self._tab_stack.set_visible_child_name(active)
+        finally:
+            self._loading = False
+        self._load_sync_providers()
+
     def _send_patch(self, patch: dict[str, Any]) -> None:
         def _done(res: Any, err: Optional[Exception]) -> None:
+            if self._destroyed:
+                return
             if err is not None:
+                self._config = copy.deepcopy(self._last_saved_config)
+                self._on_config_updated(copy.deepcopy(self._config))
+                self._rebuild_pages()
                 self._toast(_("Failed to save setting"))
                 return
             if isinstance(res, dict):
-                self._config = res
-                self._on_config_updated(res)
+                self._config = copy.deepcopy(res)
+                self._last_saved_config = copy.deepcopy(res)
+                self._on_config_updated(copy.deepcopy(res))
 
         self._client.patch_config(patch, _done)
 
@@ -1058,6 +1087,19 @@ class SettingsView(Gtk.Box):
         if not exe:
             self._toast(_("Mint Calendar is not installed"))
             return
+        env = dict(os.environ)
+        ld_preload = env.get("LD_PRELOAD", "")
+        if ld_preload:
+            layer_base = os.path.basename(app_meta.LAYER_SHELL_SO)
+            parts = [
+                p
+                for p in ld_preload.split(":")
+                if p and p != app_meta.LAYER_SHELL_SO and os.path.basename(p) != layer_base
+            ]
+            if parts:
+                env["LD_PRELOAD"] = ":".join(parts)
+            else:
+                env.pop("LD_PRELOAD", None)
         try:
             subprocess.Popen(
                 [exe],
@@ -1065,6 +1107,7 @@ class SettingsView(Gtk.Box):
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 start_new_session=True,
+                env=env,
             )
         except OSError:
             self._toast(_("Failed to launch Mint Calendar"))
@@ -1365,7 +1408,7 @@ class SettingsView(Gtk.Box):
                 self._sync_group.add(
                     Adw.ActionRow(
                         title=_("No sync providers active yet"),
-                        subtitle=_("Ready for CalDAV, Google Tasks, Todoist, or custom plugins."),
+                        subtitle=_("Experimental plugin-ready engine — no external providers are wired yet."),
                     )
                 )
                 return

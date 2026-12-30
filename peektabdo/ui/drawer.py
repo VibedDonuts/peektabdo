@@ -199,6 +199,8 @@ class DrawerWindow(Adw.ApplicationWindow):
         self._open_anim_timer: Optional[int] = None
         self._connected = bool(connected)
         self._is_open = False
+        self._destroyed = False
+        self._quick_submitting = False
         self._updating_filters = False
         self._settings_view: Optional[SettingsView] = None
         self._places_view: Optional[PlacesView] = None
@@ -271,6 +273,7 @@ class DrawerWindow(Adw.ApplicationWindow):
         return self._pinned
 
     def _on_destroy(self, *_args: Any) -> None:
+        self._destroyed = True
         self._slide_anim_gen += 1
         if self._slide_anim is not None:
             self._slide_anim.pause()
@@ -919,6 +922,8 @@ class DrawerWindow(Adw.ApplicationWindow):
                 return
 
         def _loaded(res: Any, err: Optional[Exception]) -> None:
+            if self._destroyed:
+                return
             if err is not None or not isinstance(res, dict):
                 self.show_toast(_("Task not found"))
                 return
@@ -1141,7 +1146,7 @@ class DrawerWindow(Adw.ApplicationWindow):
         )
 
     def _on_lists_loaded(self, data: Any, err: Optional[Exception]) -> None:
-        if err is not None:
+        if self._destroyed or err is not None:
             return
         self._lists = data if isinstance(data, list) else (data or {}).get("lists", [])
         names = [_("All Lists")] + [str(lst.get("name") or "") for lst in self._lists]
@@ -1162,7 +1167,7 @@ class DrawerWindow(Adw.ApplicationWindow):
             self._updating_filters = False
 
     def _on_tags_loaded(self, data: Any, err: Optional[Exception]) -> None:
-        if err is not None:
+        if self._destroyed or err is not None:
             return
         self._tags = data if isinstance(data, list) else (data or {}).get("tags", [])
         self._tag_names = [str(t.get("name")) for t in self._tags if t.get("name")]
@@ -1181,19 +1186,19 @@ class DrawerWindow(Adw.ApplicationWindow):
             self._updating_filters = False
 
     def _on_places_loaded(self, data: Any, err: Optional[Exception]) -> None:
-        if err is not None:
+        if self._destroyed or err is not None:
             return
         self._places = data if isinstance(data, list) else (data or {}).get("places", [])
 
     def _on_tasks_loaded(self, data: Any, err: Optional[Exception]) -> None:
-        if err is not None:
+        if self._destroyed or err is not None:
             return
         self._tasks = data if isinstance(data, list) else (data or {}).get("tasks", [])
         self._render_tasks()
         self._emit_indicators()
 
     def _on_pomodoro_response(self, data: Any, err: Optional[Exception]) -> None:
-        if err is not None or not isinstance(data, dict):
+        if self._destroyed or err is not None or not isinstance(data, dict):
             return
         self.apply_pomodoro_status(data)
 
@@ -1380,6 +1385,8 @@ class DrawerWindow(Adw.ApplicationWindow):
         return False
 
     def _on_quick_submit(self, *_args: Any) -> None:
+        if self._quick_submitting:
+            return
         raw = self._quick_entry.get_text().strip()
         if not raw:
             return
@@ -1405,15 +1412,23 @@ class DrawerWindow(Adw.ApplicationWindow):
             payload["priority"] = parsed.priority
         if parsed.nag_enabled:
             payload["nag_enabled"] = True
-        if self._active_view == "lists" and self._selected_list_id:
+        if self._active_view == "lists" and self._selected_list_id and not parsed.list_name:
             payload["list_id"] = self._selected_list_id
 
-        self._clear_quick_add()
+        self._quick_submitting = True
+        self._quick_entry.set_sensitive(False)
+        self._quick_desc_entry.set_sensitive(False)
 
         def _done(_res: Any, err: Optional[Exception]) -> None:
+            if self._destroyed:
+                return
+            self._quick_submitting = False
+            self._quick_entry.set_sensitive(True)
+            self._quick_desc_entry.set_sensitive(True)
             if err is not None:
                 self.show_toast(_("Failed to create task"))
                 return
+            self._clear_quick_add()
             self.refresh_all()
 
         self._client.create_task(payload, _done)
@@ -1680,7 +1695,14 @@ class DrawerWindow(Adw.ApplicationWindow):
         by_id = {str(t.get("id")): t for t in self._tasks if t.get("id")}
         self._tasks = [by_id[tid] for tid in ids if tid in by_id]
         self._render_tasks()
-        self._client.reorder_tasks(ids, lambda *_: self.refresh_tasks())
+        def _reorder_done(_res: Any, err: Optional[Exception]) -> None:
+            if self._destroyed:
+                return
+            if err is not None:
+                self.show_toast(_("Failed to reorder tasks"))
+                self.refresh_tasks()
+
+        self._client.reorder_tasks(ids, _reorder_done)
 
     # ------------------------------------------------------------------
     # Dialogs & Import/Export

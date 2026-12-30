@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Callable, Optional
 
@@ -10,7 +11,9 @@ from dateutil.tz import tzlocal
 
 from .api.schema import EVENT_REMINDER_TRIGGERED
 from .config import normalize_snooze_spec
-from .db import Database, _parse_iso
+from .db import Database, _parse_iso, clamp_nag_interval_min, clamp_remind_offset_min
+
+_log = logging.getLogger(__name__)
 
 ConfigGetter = Callable[[], dict[str, Any]]
 EventCallback = Callable[[str, dict[str, Any]], None]
@@ -115,77 +118,84 @@ class Scheduler:
             if task.status != "active" or not task.due_at:
                 continue
 
-            due_dt = _parse_iso(task.due_at)
-            if due_dt is None:
-                continue
+            try:
+                due_dt = _parse_iso(task.due_at)
+                if due_dt is None:
+                    continue
 
-            trigger_at = due_dt - timedelta(minutes=max(0, int(task.remind_offset_min)))
-            snoozed_dt = _parse_iso(task.snoozed_until)
-            if snoozed_dt is not None and now < snoozed_dt:
-                continue
+                remind_min = clamp_remind_offset_min(task.remind_offset_min)
+                trigger_at = due_dt - timedelta(minutes=remind_min)
+                snoozed_dt = _parse_iso(task.snoozed_until)
+                if snoozed_dt is not None and now < snoozed_dt:
+                    continue
 
-            if now < trigger_at:
-                continue
+                if now < trigger_at:
+                    continue
 
-            last_dt = _parse_iso(task.last_notified_at)
-            snooze_expired = (
-                snoozed_dt is not None
-                and now >= snoozed_dt
-                and (last_dt is None or last_dt < snoozed_dt)
-            )
-
-            if last_dt is None or snooze_expired:
-                resume_nag = bool(task.nag_enabled) and (not snooze_expired or nag_resume)
-                urgent = resume_nag
-                reason = "nag" if resume_nag else "due"
-                if self.notifier is not None:
-                    self.notifier.notify_task(task, urgent=urgent, reason=reason, **notify_kwargs)
-                updates: dict[str, Any] = {"last_notified_at": now_iso}
-                if snooze_expired:
-                    updates["snoozed_until"] = None
-                    if task.nag_enabled and not nag_resume:
-                        updates["nag_enabled"] = False
-                self.db.update_task(task.id, **updates)
-                self._emit(
-                    EVENT_REMINDER_TRIGGERED,
-                    {
-                        "task_id": task.id,
-                        "title": task.title,
-                        "reason": reason,
-                        "urgent": urgent,
-                        "triggered_at": now_iso,
-                    },
+                last_dt = _parse_iso(task.last_notified_at)
+                snooze_expired = (
+                    snoozed_dt is not None
+                    and now >= snoozed_dt
+                    and (last_dt is None or last_dt < snoozed_dt)
                 )
-                notified.append(task.id)
-            elif task.nag_enabled:
-                interval_min = max(1, int(task.nag_interval_min))
-                if now - last_dt >= timedelta(minutes=interval_min):
+
+                if last_dt is None or snooze_expired:
+                    resume_nag = bool(task.nag_enabled) and (not snooze_expired or nag_resume)
+                    urgent = resume_nag
+                    reason = "nag" if resume_nag else "due"
                     if self.notifier is not None:
-                        self.notifier.notify_task(task, urgent=True, reason="nag", **notify_kwargs)
-                    self.db.update_task(task.id, last_notified_at=now_iso)
+                        self.notifier.notify_task(task, urgent=urgent, reason=reason, **notify_kwargs)
+                    updates: dict[str, Any] = {"last_notified_at": now_iso}
+                    if snooze_expired:
+                        updates["snoozed_until"] = None
+                        if task.nag_enabled and not nag_resume:
+                            updates["nag_enabled"] = False
+                    self.db.update_task(task.id, **updates)
                     self._emit(
                         EVENT_REMINDER_TRIGGERED,
                         {
                             "task_id": task.id,
                             "title": task.title,
-                            "reason": "nag",
-                            "urgent": True,
+                            "reason": reason,
+                            "urgent": urgent,
                             "triggered_at": now_iso,
                         },
                     )
-                    nagged.append(task.id)
+                    notified.append(task.id)
+                elif task.nag_enabled:
+                    interval_min = clamp_nag_interval_min(task.nag_interval_min)
+                    if now - last_dt >= timedelta(minutes=interval_min):
+                        if self.notifier is not None:
+                            self.notifier.notify_task(task, urgent=True, reason="nag", **notify_kwargs)
+                        self.db.update_task(task.id, last_notified_at=now_iso)
+                        self._emit(
+                            EVENT_REMINDER_TRIGGERED,
+                            {
+                                "task_id": task.id,
+                                "title": task.title,
+                                "reason": "nag",
+                                "urgent": True,
+                                "triggered_at": now_iso,
+                            },
+                        )
+                        nagged.append(task.id)
+            except Exception:
+                _log.exception("Scheduler failed processing task %s", task.id)
 
         maintenance_ran = False
         purged_count = 0
         backup_path: Optional[str] = None
         if self._last_maintenance_date != now.date():
-            retention_days = int(cfg.get("trash_retention_days", 30))
-            backup_keep = int(cfg.get("backup_keep_count", 7))
-            purged_count = self.db.purge_expired_trash(retention_days, now=now)
-            bp = self.db.backup_database(keep=backup_keep)
-            backup_path = str(bp)
-            self._last_maintenance_date = now.date()
-            maintenance_ran = True
+            try:
+                retention_days = int(cfg.get("trash_retention_days", 30))
+                backup_keep = int(cfg.get("backup_keep_count", 7))
+                purged_count = self.db.purge_expired_trash(retention_days, now=now)
+                bp = self.db.backup_database(keep=backup_keep)
+                backup_path = str(bp)
+                self._last_maintenance_date = now.date()
+                maintenance_ran = True
+            except Exception:
+                _log.exception("Scheduler daily maintenance failed")
 
         return {
             "notified": notified,
@@ -199,7 +209,10 @@ class Scheduler:
         """Continuously run scheduler ticks until stop_event is set."""
         wait_sec = max(0.1, float(interval_sec))
         while not stop_event.is_set():
-            self.tick()
+            try:
+                await asyncio.to_thread(self.tick)
+            except Exception:
+                _log.exception("Scheduler tick failed")
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=wait_sec)
             except asyncio.TimeoutError:

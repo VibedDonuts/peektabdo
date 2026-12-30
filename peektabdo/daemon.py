@@ -77,7 +77,8 @@ class PeekTabDoDaemon:
         self.db = Database(Path(db_path).expanduser() if db_path else None)
         self.hub = EventHub()
 
-        self.enable_dbus = bool(enable_dbus)
+        api_cfg = self.config.get("api", {})
+        self.enable_dbus = bool(enable_dbus) and bool(api_cfg.get("dbus_enabled", True))
         self.enable_notifications = bool(enable_notifications)
         self.enable_places = bool(enable_places)
         self._scheduler_interval_sec = float(scheduler_interval_sec)
@@ -367,7 +368,10 @@ class PeekTabDoDaemon:
     async def _pomodoro_loop(self, stop_event: asyncio.Event) -> None:
         wait_sec = max(0.2, self._pomodoro_interval_sec)
         while not stop_event.is_set():
-            self.pomodoro.tick()
+            try:
+                self.pomodoro.tick()
+            except Exception:
+                _log.exception("Pomodoro tick failed")
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=wait_sec)
             except asyncio.TimeoutError:
@@ -378,7 +382,7 @@ class PeekTabDoDaemon:
             try:
                 await asyncio.to_thread(self.place_engine.evaluate)
             except Exception:
-                pass
+                _log.exception("Places evaluation failed")
             interval = max(5.0, float(self.config.get("location", {}).get("poll_interval_sec", 60)))
             try:
                 await asyncio.wait_for(stop_event.wait(), timeout=interval)

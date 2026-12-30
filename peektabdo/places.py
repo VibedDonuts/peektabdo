@@ -126,32 +126,77 @@ class WifiMonitor:
                 return nm_list
         return self._list_known_nmcli()
 
-    def _get_wifi_nm(self) -> Optional[WifiState]:
-        try:
-            import gi  # type: ignore[import-untyped]
+    def _nm_dbus_get_prop(self, bus: Any, obj_path: str, iface: str, prop: str, timeout_ms: int) -> Any:
+        from gi.repository import Gio, GLib  # type: ignore[import-untyped]
 
-            gi.require_version("NM", "1.0")
-            from gi.repository import NM  # type: ignore[import-untyped]
+        res = bus.call_sync(
+            "org.freedesktop.NetworkManager",
+            obj_path,
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            GLib.Variant("(ss)", (iface, prop)),
+            GLib.VariantType("(v)"),
+            Gio.DBusCallFlags.NONE,
+            timeout_ms,
+            None,
+        )
+        return res.unpack()[0]
+
+    def _get_wifi_nm(self) -> Optional[WifiState]:
+        """Query active Wi-Fi state via stateless system D-Bus calls (no NM.Client leak)."""
+        try:
+            from gi.repository import Gio  # type: ignore[import-untyped]
         except Exception:
             return None
 
+        timeout_ms = max(500, int(self.timeout_sec * 1000))
         try:
-            client = NM.Client.new(None)
-            if client is None:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            if bus is None:
                 return None
-            for dev in client.get_devices() or []:
-                if dev.get_device_type() != NM.DeviceType.WIFI:
+            dev_res = bus.call_sync(
+                "org.freedesktop.NetworkManager",
+                "/org/freedesktop/NetworkManager",
+                "org.freedesktop.NetworkManager",
+                "GetDevices",
+                None,
+                None,
+                Gio.DBusCallFlags.NONE,
+                timeout_ms,
+                None,
+            )
+            device_paths = dev_res.unpack()[0] if dev_res else []
+            for dev_path in device_paths:
+                dev_type = int(
+                    self._nm_dbus_get_prop(
+                        bus, dev_path, "org.freedesktop.NetworkManager.Device", "DeviceType", timeout_ms
+                    )
+                )
+                if dev_type != 2:  # NM_DEVICE_TYPE_WIFI
                     continue
-                ap = dev.get_active_access_point()
-                if ap is None:
+                ap_path = str(
+                    self._nm_dbus_get_prop(
+                        bus,
+                        dev_path,
+                        "org.freedesktop.NetworkManager.Device.Wireless",
+                        "ActiveAccessPoint",
+                        timeout_ms,
+                    )
+                )
+                if not ap_path or ap_path == "/":
                     continue
-                raw_ssid = ap.get_ssid()
-                ssid_str: Optional[str] = None
-                if raw_ssid is not None:
-                    data = raw_ssid.get_data()
-                    if data:
-                        ssid_str = _normalize_ssid(bytes(data).decode("utf-8", errors="replace"))
-                bssid = _normalize_bssid(ap.get_bssid())
+                raw_ssid = self._nm_dbus_get_prop(
+                    bus, ap_path, "org.freedesktop.NetworkManager.AccessPoint", "Ssid", timeout_ms
+                )
+                ssid_str = (
+                    _normalize_ssid(bytes(raw_ssid).decode("utf-8", errors="replace"))
+                    if raw_ssid
+                    else None
+                )
+                raw_bssid = self._nm_dbus_get_prop(
+                    bus, ap_path, "org.freedesktop.NetworkManager.AccessPoint", "HwAddress", timeout_ms
+                )
+                bssid = _normalize_bssid(str(raw_bssid)) if raw_bssid else None
                 return WifiState(ssid=ssid_str, bssid=bssid)
             return WifiState()
         except Exception:
@@ -197,62 +242,145 @@ class WifiMonitor:
         return WifiState()
 
     def _list_known_nm(self) -> Optional[list[dict[str, Any]]]:
+        """List visible and saved Wi-Fi networks via stateless system D-Bus calls."""
         try:
-            import gi  # type: ignore[import-untyped]
-
-            gi.require_version("NM", "1.0")
-            from gi.repository import NM  # type: ignore[import-untyped]
+            from gi.repository import Gio  # type: ignore[import-untyped]
         except Exception:
             return None
 
+        timeout_ms = max(500, int(self.timeout_sec * 1000))
         try:
-            client = NM.Client.new(None)
-            if client is None:
+            bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+            if bus is None:
                 return None
 
             entries: dict[str, dict[str, Any]] = {}
-
-            # Visible and active access points
-            for dev in client.get_devices() or []:
-                if dev.get_device_type() != NM.DeviceType.WIFI:
+            dev_res = bus.call_sync(
+                "org.freedesktop.NetworkManager",
+                "/org/freedesktop/NetworkManager",
+                "org.freedesktop.NetworkManager",
+                "GetDevices",
+                None,
+                None,
+                Gio.DBusCallFlags.NONE,
+                timeout_ms,
+                None,
+            )
+            device_paths = dev_res.unpack()[0] if dev_res else []
+            for dev_path in device_paths:
+                dev_type = int(
+                    self._nm_dbus_get_prop(
+                        bus, dev_path, "org.freedesktop.NetworkManager.Device", "DeviceType", timeout_ms
+                    )
+                )
+                if dev_type != 2:  # NM_DEVICE_TYPE_WIFI
                     continue
-                active_ap = dev.get_active_access_point()
-                active_bssid = _normalize_bssid(active_ap.get_bssid()) if active_ap else None
-                for ap in dev.get_access_points() or []:
-                    raw_ssid = ap.get_ssid()
-                    if raw_ssid is None:
+                active_ap = str(
+                    self._nm_dbus_get_prop(
+                        bus,
+                        dev_path,
+                        "org.freedesktop.NetworkManager.Device.Wireless",
+                        "ActiveAccessPoint",
+                        timeout_ms,
+                    )
+                )
+                active_bssid: Optional[str] = None
+                if active_ap and active_ap != "/":
+                    try:
+                        raw_ab = self._nm_dbus_get_prop(
+                            bus,
+                            active_ap,
+                            "org.freedesktop.NetworkManager.AccessPoint",
+                            "HwAddress",
+                            timeout_ms,
+                        )
+                        active_bssid = _normalize_bssid(str(raw_ab)) if raw_ab else None
+                    except Exception:
+                        active_bssid = None
+
+                ap_res = bus.call_sync(
+                    "org.freedesktop.NetworkManager",
+                    dev_path,
+                    "org.freedesktop.NetworkManager.Device.Wireless",
+                    "GetAccessPoints",
+                    None,
+                    None,
+                    Gio.DBusCallFlags.NONE,
+                    timeout_ms,
+                    None,
+                )
+                for ap_path in ap_res.unpack()[0] if ap_res else []:
+                    try:
+                        raw_ssid = self._nm_dbus_get_prop(
+                            bus,
+                            ap_path,
+                            "org.freedesktop.NetworkManager.AccessPoint",
+                            "Ssid",
+                            timeout_ms,
+                        )
+                        if not raw_ssid:
+                            continue
+                        ssid = _normalize_ssid(bytes(raw_ssid).decode("utf-8", errors="replace"))
+                        if not ssid:
+                            continue
+                        raw_bssid = self._nm_dbus_get_prop(
+                            bus,
+                            ap_path,
+                            "org.freedesktop.NetworkManager.AccessPoint",
+                            "HwAddress",
+                            timeout_ms,
+                        )
+                        bssid = _normalize_bssid(str(raw_bssid)) if raw_bssid else None
+                    except Exception:
                         continue
-                    data = raw_ssid.get_data()
-                    if not data:
-                        continue
-                    ssid = _normalize_ssid(bytes(data).decode("utf-8", errors="replace"))
-                    if not ssid:
-                        continue
-                    bssid = _normalize_bssid(ap.get_bssid())
                     is_active = active_bssid is not None and bssid == active_bssid
                     existing = entries.get(ssid)
                     if existing is None:
                         entries[ssid] = {"ssid": ssid, "bssid": bssid, "active": is_active}
-                    else:
-                        if is_active:
-                            existing["active"] = True
-                            existing["bssid"] = bssid
-                        elif existing.get("bssid") is None and bssid is not None:
-                            existing["bssid"] = bssid
+                    elif is_active:
+                        existing["active"] = True
+                        existing["bssid"] = bssid
+                    elif existing.get("bssid") is None and bssid is not None:
+                        existing["bssid"] = bssid
 
-            # Saved Wi-Fi connection profiles
-            for conn in client.get_connections() or []:
-                s_wifi = conn.get_setting_wireless()
-                if s_wifi is None:
+            conn_res = bus.call_sync(
+                "org.freedesktop.NetworkManager",
+                "/org/freedesktop/NetworkManager/Settings",
+                "org.freedesktop.NetworkManager.Settings",
+                "ListConnections",
+                None,
+                None,
+                Gio.DBusCallFlags.NONE,
+                timeout_ms,
+                None,
+            )
+            for conn_path in conn_res.unpack()[0] if conn_res else []:
+                try:
+                    settings_res = bus.call_sync(
+                        "org.freedesktop.NetworkManager",
+                        conn_path,
+                        "org.freedesktop.NetworkManager.Settings.Connection",
+                        "GetSettings",
+                        None,
+                        None,
+                        Gio.DBusCallFlags.NONE,
+                        timeout_ms,
+                        None,
+                    )
+                    settings = settings_res.unpack()[0] if settings_res else {}
+                except Exception:
                     continue
-                raw_ssid = s_wifi.get_ssid()
+                s_wifi = settings.get("802-11-wireless")
+                if not isinstance(s_wifi, dict):
+                    continue
                 ssid = None
-                if raw_ssid is not None:
-                    data = raw_ssid.get_data()
-                    if data:
-                        ssid = _normalize_ssid(bytes(data).decode("utf-8", errors="replace"))
+                raw_ssid = s_wifi.get("ssid")
+                if raw_ssid:
+                    ssid = _normalize_ssid(bytes(raw_ssid).decode("utf-8", errors="replace"))
                 if not ssid:
-                    ssid = _normalize_ssid(conn.get_id())
+                    conn_meta = settings.get("connection")
+                    if isinstance(conn_meta, dict) and conn_meta.get("id"):
+                        ssid = _normalize_ssid(str(conn_meta["id"]))
                 if ssid and ssid not in entries:
                     entries[ssid] = {"ssid": ssid, "bssid": None, "active": False}
 

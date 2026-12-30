@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+import threading
 from pathlib import Path
 from typing import Any, Optional
 
@@ -28,6 +29,7 @@ from .drawer import BackdropWindow, DrawerWindow
 from .edge_handle import EdgeHandleWindow
 
 log = logging.getLogger(__name__)
+_MAX_IMPORT_BYTES = 10 * 1024 * 1024
 
 
 def _contrast_fg(hex_color: str) -> str:
@@ -370,7 +372,7 @@ class PeekTabDoApp(Adw.Application):
             self._pinned = False
         if self._handle is not None:
             self._handle.set_drawer_open(True)
-        if self._backdrop is None and not self._pinned:
+        if self._backdrop is None and not self._pinned and layer_shell.is_supported():
             self._backdrop = BackdropWindow(
                 self,
                 on_clicked=self._on_backdrop_clicked,
@@ -409,19 +411,32 @@ class PeekTabDoApp(Adw.Application):
         out_path = Path(gfile.get_path())
 
         def _done(data: Any, err: Optional[Exception]) -> None:
-            self.open_drawer()
             if err is not None:
+                self.open_drawer()
                 if self._drawer is not None:
                     self._drawer.show_toast(_("Export failed"))
                 return
             text = json.dumps(data, indent=2) if isinstance(data, dict) else (data if isinstance(data, str) else str(data or ""))
-            try:
-                atomic_write_text(out_path, text, mode=0o600)
-                if self._drawer is not None:
-                    self._drawer.show_toast(_("Exported to {name}").format(name=out_path.name))
-            except OSError:
-                if self._drawer is not None:
-                    self._drawer.show_toast(_("Failed to write export file"))
+
+            def _write_bg() -> None:
+                write_err: Optional[OSError] = None
+                try:
+                    atomic_write_text(out_path, text, mode=0o600)
+                except OSError as exc:
+                    write_err = exc
+
+                def _finish() -> bool:
+                    self.open_drawer()
+                    if self._drawer is not None:
+                        if write_err is not None:
+                            self._drawer.show_toast(_("Failed to write export file"))
+                        else:
+                            self._drawer.show_toast(_("Exported to {name}").format(name=out_path.name))
+                    return False
+
+                GLib.idle_add(_finish)
+
+            threading.Thread(target=_write_bg, daemon=True).start()
 
         self._client.export_data(fmt, _done)
 
@@ -433,25 +448,43 @@ class PeekTabDoApp(Adw.Application):
         if gfile is None or not gfile.get_path():
             return
         in_path = Path(gfile.get_path())
-        try:
-            content = in_path.read_text(encoding="utf-8")
-        except OSError:
-            self.open_drawer()
-            if self._drawer is not None:
-                self._drawer.show_toast(_("Failed to read import file"))
-            return
 
-        def _done(_data: Any, err: Optional[Exception]) -> None:
-            self.open_drawer()
-            if err is not None:
-                if self._drawer is not None:
-                    self._drawer.show_toast(_("Import failed"))
-                return
-            if self._drawer is not None:
-                self._drawer.show_toast(_("Imported {name}").format(name=in_path.name))
-                self._drawer.refresh_all()
+        def _read_bg() -> None:
+            content: Optional[str] = None
+            err_msg: Optional[str] = None
+            try:
+                if in_path.stat().st_size > _MAX_IMPORT_BYTES:
+                    err_msg = _("Import file exceeds 10 MiB limit")
+                else:
+                    content = in_path.read_text(encoding="utf-8")
+            except OSError:
+                err_msg = _("Failed to read import file")
+            except UnicodeDecodeError:
+                err_msg = _("Import file must be UTF-8 text")
 
-        self._client.import_data(fmt, content, _done)
+            def _after_read() -> bool:
+                if err_msg is not None or content is None:
+                    self.open_drawer()
+                    if self._drawer is not None:
+                        self._drawer.show_toast(err_msg or _("Failed to read import file"))
+                    return False
+
+                def _done(_data: Any, err: Optional[Exception]) -> None:
+                    self.open_drawer()
+                    if err is not None:
+                        if self._drawer is not None:
+                            self._drawer.show_toast(_("Import failed"))
+                        return
+                    if self._drawer is not None:
+                        self._drawer.show_toast(_("Imported {name}").format(name=in_path.name))
+                        self._drawer.refresh_all()
+
+                self._client.import_data(fmt, content, _done)
+                return False
+
+            GLib.idle_add(_after_read)
+
+        threading.Thread(target=_read_bg, daemon=True).start()
 
     def _run_external_attach(self, task_id: str) -> None:
         """Open file picker (closing overlay drawer if docked) and preserve full editor state."""
@@ -559,16 +592,14 @@ class PeekTabDoApp(Adw.Application):
             self._update_indicators(urgent=self._urgent_indicator, pomodoro_active=active)
             if self._drawer is not None:
                 self._drawer.apply_pomodoro_status(data)
-        elif event_type in (
-            schema.EVENT_TASK_CREATED,
-            schema.EVENT_TASK_UPDATED,
-        ):
+        elif event_type == schema.EVENT_TASK_CREATED:
             if self._drawer is not None:
                 self._drawer.refresh_metadata()
                 self._drawer.refresh_tasks()
             else:
                 self._refresh_handle_indicators()
         elif event_type in (
+            schema.EVENT_TASK_UPDATED,
             schema.EVENT_TASK_COMPLETED,
             schema.EVENT_TASK_DELETED,
             schema.EVENT_TASK_RESTORED,

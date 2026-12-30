@@ -8,9 +8,10 @@ import sqlite3
 import tempfile
 import threading
 import urllib.parse
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from .config import get_default_backup_dir, get_default_db_path
 from .models import (
@@ -28,9 +29,13 @@ from .models import (
     new_id,
     utc_now_iso,
 )
+from .recurrence import calculate_streaks, validate_rrule
 
 SCHEMA_VERSION = 2
 DEFAULT_INBOX_ID = "inbox"
+MAX_REMIND_OFFSET_MIN = 43200  # 30 days
+MAX_NAG_INTERVAL_MIN = 1440  # 24 hours
+MAX_SNOOZE_MINUTES = 525600  # 365 days
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -226,6 +231,30 @@ def validate_attachment_target(kind: str, target: str) -> str:
     return cleaned
 
 
+def validate_iso_datetime(value: Any, field_name: str = "timestamp") -> Optional[str]:
+    """Validate an optional ISO-8601 date/time string."""
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"Field '{field_name}' must be a valid ISO-8601 timestamp")
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if _parse_iso(cleaned) is None:
+        raise ValueError(f"Field '{field_name}' must be a valid ISO-8601 timestamp")
+    return cleaned
+
+
+def clamp_remind_offset_min(value: Any) -> int:
+    """Clamp reminder lead time in minutes to [0, MAX_REMIND_OFFSET_MIN]."""
+    return max(0, min(MAX_REMIND_OFFSET_MIN, int(value)))
+
+
+def clamp_nag_interval_min(value: Any) -> int:
+    """Clamp Nag repeat interval in minutes to [1, MAX_NAG_INTERVAL_MIN]."""
+    return max(1, min(MAX_NAG_INTERVAL_MIN, int(value)))
+
+
 NextDueFn = Callable[[Task, datetime, bool], tuple[Optional[str], Optional[str]]]
 
 
@@ -240,6 +269,13 @@ class Database:
         except OSError:
             pass
         self._lock = threading.RLock()
+        self._tx_depth = 0
+        if not self.path.exists():
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.close(fd)
+            except FileExistsError:
+                pass
         self._conn = sqlite3.connect(
             str(self.path),
             check_same_thread=False,
@@ -247,10 +283,46 @@ class Database:
         )
         self._conn.row_factory = sqlite3.Row
         self._initialize()
-        try:
-            os.chmod(self.path, 0o600)
-        except OSError:
-            pass
+        self._enforce_private_permissions()
+
+    def _enforce_private_permissions(self) -> None:
+        for candidate in (
+            self.path,
+            Path(f"{self.path}-wal"),
+            Path(f"{self.path}-shm"),
+        ):
+            if candidate.exists():
+                try:
+                    os.chmod(candidate, 0o600)
+                except OSError:
+                    pass
+
+    def _maybe_commit(self) -> None:
+        if self._tx_depth == 0:
+            self._conn.commit()
+
+    @contextmanager
+    def transaction(self) -> Iterator[None]:
+        """Execute a block atomically inside a single SQLite transaction (reentrant)."""
+        with self._lock:
+            is_outer = self._tx_depth == 0
+            if is_outer and not self._conn.in_transaction:
+                self._conn.execute("BEGIN IMMEDIATE")
+            self._tx_depth += 1
+            try:
+                yield
+            except BaseException:
+                self._tx_depth -= 1
+                if is_outer:
+                    try:
+                        self._conn.rollback()
+                    except sqlite3.Error:
+                        pass
+                raise
+            else:
+                self._tx_depth -= 1
+                if is_outer:
+                    self._conn.commit()
 
     def _initialize(self) -> None:
         with self._lock:
@@ -371,7 +443,7 @@ class Database:
                 ),
             )
             self._log_change("list", tlist.id, "create", tlist.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return tlist
 
     def update_list(self, list_id: str, **fields: Any) -> Optional[TaskList]:
@@ -390,7 +462,7 @@ class Database:
             updated = self.get_list(list_id)
             if updated:
                 self._log_change("list", list_id, "update", updated.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return updated
 
     def delete_list(self, list_id: str) -> bool:
@@ -416,7 +488,7 @@ class Database:
                     self._log_change("task", tid, "update", task.to_dict())
             self._conn.execute("DELETE FROM lists WHERE id = ?", (list_id,))
             self._log_change("list", list_id, "delete", {"id": list_id})
-            self._conn.commit()
+            self._maybe_commit()
             return True
 
     # ------------------------------------------------------------------
@@ -442,7 +514,7 @@ class Database:
                 (tag.id, tag.name, tag.color, tag.created_at),
             )
             self._log_change("tag", tag.id, "create", tag.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return tag
 
     def list_all_tags(self) -> list[Tag]:
@@ -466,7 +538,7 @@ class Database:
                 )
                 tags.append(tag)
             self._touch_task(task_id)
-            self._conn.commit()
+            self._maybe_commit()
             return tags
 
     def delete_tag(self, tag_id: str) -> bool:
@@ -482,7 +554,7 @@ class Database:
                 for tid in affected_ids:
                     self._touch_task(tid)
                 self._log_change("tag", tag_id, "delete", {"id": tag_id})
-                self._conn.commit()
+                self._maybe_commit()
                 return True
             return False
 
@@ -548,7 +620,7 @@ class Database:
                 ),
             )
             self._log_change("place", place.id, "create", place.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return place
 
     def update_place(self, place_id: str, **fields: Any) -> Optional[Place]:
@@ -580,7 +652,7 @@ class Database:
             updated = self.get_place(place_id)
             if updated:
                 self._log_change("place", place_id, "update", updated.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return updated
 
     def delete_place(self, place_id: str) -> bool:
@@ -596,7 +668,7 @@ class Database:
                 for tid in affected_ids:
                     self._touch_task(tid)
                 self._log_change("place", place_id, "delete", {"id": place_id})
-                self._conn.commit()
+                self._maybe_commit()
                 return True
             return False
 
@@ -644,7 +716,32 @@ class Database:
         created_at: Optional[str] = None,
         updated_at: Optional[str] = None,
     ) -> Task:
-        with self._lock:
+        # Validate all inputs before opening the transaction or inserting any row.
+        norm_due_at = validate_iso_datetime(due_at, "due_at")
+        norm_end_at = validate_iso_datetime(end_at, "end_at")
+        norm_rrule = validate_rrule(rrule)
+        norm_remind = clamp_remind_offset_min(remind_offset_min)
+        norm_nag_interval = clamp_nag_interval_min(nag_interval_min)
+        validated_attachments: list[tuple[str, str, str, str]] = []
+        if attachments:
+            for att in attachments:
+                if not isinstance(att, dict):
+                    raise ValueError("Attachment entries must be objects")
+                kind = str(att.get("kind") or "url")
+                target = str(att.get("target") or "").strip()
+                if not target:
+                    continue
+                validated_target = validate_attachment_target(kind, target)
+                validated_attachments.append(
+                    (
+                        str(att.get("id") or new_id()),
+                        kind,
+                        str(att.get("label") or validated_target),
+                        validated_target,
+                    )
+                )
+
+        with self.transaction():
             now = utc_now_iso()
             tid = task_id or new_id()
             lid = list_id or self._get_default_list_id()
@@ -670,15 +767,15 @@ class Database:
                     trashed_reason,
                     max(0, min(3, int(priority))),
                     int(bool(pinned)),
-                    due_at,
-                    end_at,
+                    norm_due_at,
+                    norm_end_at,
                     int(bool(all_day)),
-                    max(0, int(remind_offset_min)),
+                    norm_remind,
                     int(bool(nag_enabled)),
-                    max(1, int(nag_interval_min)),
+                    norm_nag_interval,
                     None,
                     None,
-                    rrule,
+                    norm_rrule,
                     recurrence_mode if recurrence_mode in ("calendar", "completion") else "calendar",
                     max(1, min(30, int(calendar_occurrences or 1))),
                     int(bool(is_habit)),
@@ -702,9 +799,15 @@ class Database:
                     else:
                         text = str(item.get("text") or "").strip()
                         checked = bool(item.get("checked", False))
-                        cid = str(item.get("id") or new_id())
+                        raw_cid = item.get("id")
+                        cid = str(raw_cid) if raw_cid else new_id()
                     if not text:
                         continue
+                    existing_ci = self._conn.execute(
+                        "SELECT task_id FROM checklist_items WHERE id = ?", (cid,)
+                    ).fetchone()
+                    if existing_ci is not None:
+                        cid = new_id()
                     self._conn.execute(
                         "INSERT INTO checklist_items(id, task_id, text, checked, position, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                         (cid, tid, text, int(checked), idx, now),
@@ -731,28 +834,14 @@ class Database:
                         "INSERT OR IGNORE INTO task_tags(task_id, tag_id) VALUES (?, ?)",
                         (tid, tag_id),
                     )
-            if attachments:
-                for att in attachments:
-                    kind = str(att.get("kind") or "url")
-                    target = str(att.get("target") or "").strip()
-                    if not target:
-                        continue
-                    validated_target = validate_attachment_target(kind, target)
-                    self._conn.execute(
-                        "INSERT INTO attachments(id, task_id, kind, label, target, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                        (
-                            str(att.get("id") or new_id()),
-                            tid,
-                            kind,
-                            str(att.get("label") or validated_target),
-                            validated_target,
-                            now,
-                        ),
-                    )
+            for att_id, kind, label, validated_target in validated_attachments:
+                self._conn.execute(
+                    "INSERT INTO attachments(id, task_id, kind, label, target, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (att_id, tid, kind, label, validated_target, now),
+                )
             task = self._get_task_unlocked(tid)
             assert task is not None
             self._log_change("task", tid, "create", task.to_dict())
-            self._conn.commit()
             return task
 
     def get_task(self, task_id: str) -> Optional[Task]:
@@ -796,7 +885,7 @@ class Database:
             "trashed_at",
         }
         bool_cols = {"pinned", "all_day", "nag_enabled", "is_habit", "place_armed"}
-        with self._lock:
+        with self.transaction():
             existing = self._get_task_unlocked(task_id)
             if not existing:
                 return None
@@ -806,12 +895,18 @@ class Database:
                     continue
                 if k in bool_cols:
                     updates[k] = int(bool(v))
+                elif k == "list_id":
+                    updates[k] = self._get_default_list_id() if v is None else v
                 elif k == "priority" and v is not None:
                     updates[k] = max(0, min(3, int(v)))
                 elif k == "nag_interval_min" and v is not None:
-                    updates[k] = max(1, int(v))
+                    updates[k] = clamp_nag_interval_min(v)
                 elif k == "remind_offset_min" and v is not None:
-                    updates[k] = max(0, int(v))
+                    updates[k] = clamp_remind_offset_min(v)
+                elif k == "rrule":
+                    updates[k] = validate_rrule(v)
+                elif k in ("due_at", "end_at", "snoozed_until"):
+                    updates[k] = validate_iso_datetime(v, k)
                 elif k == "calendar_occurrences":
                     updates[k] = 1 if v is None else max(1, min(30, int(v)))
                 elif k == "title" and v is not None:
@@ -867,7 +962,6 @@ class Database:
             updated = self._get_task_unlocked(task_id)
             if updated:
                 self._log_change("task", task_id, "update", updated.to_dict())
-            self._conn.commit()
             return updated
 
     def complete_task(
@@ -884,7 +978,7 @@ class Database:
         Recurring tasks log a completion, update streaks, reset checklist items,
         and advance due_at/end_at using next_due_fn.
         """
-        with self._lock:
+        with self.transaction():
             task = self._get_task_unlocked(task_id)
             if not task:
                 return None
@@ -896,12 +990,6 @@ class Database:
             now_iso = now_dt.replace(microsecond=0).isoformat()
 
             if task.rrule:
-                self._conn.execute(
-                    "INSERT INTO habit_logs(id, task_id, occurred_at, scheduled_for, skipped) VALUES (?, ?, ?, ?, 0)",
-                    (new_id(), task_id, now_iso, task.due_at),
-                )
-                new_streak = task.streak_current + 1
-                new_best = max(task.streak_best, new_streak)
                 next_due: Optional[str] = task.due_at
                 next_end: Optional[str] = task.end_at
                 exhausted = False
@@ -909,6 +997,14 @@ class Database:
                     next_due, next_end = next_due_fn(task, now_dt, False)
                     if next_due is None:
                         exhausted = True
+                self._conn.execute(
+                    "INSERT INTO habit_logs(id, task_id, occurred_at, scheduled_for, skipped) VALUES (?, ?, ?, ?, 0)",
+                    (new_id(), task_id, now_iso, task.due_at),
+                )
+                logs = self.list_habit_logs(task_id)
+                calc_current, calc_best = calculate_streaks(logs, rrule=task.rrule)
+                new_streak = calc_current
+                new_best = max(task.streak_best, calc_best)
                 if exhausted:
                     if trash_completed_mode:
                         self._conn.execute(
@@ -985,7 +1081,6 @@ class Database:
             updated = self._get_task_unlocked(task_id)
             if updated:
                 self._log_change("task", task_id, "update", updated.to_dict())
-            self._conn.commit()
             return updated
 
     def skip_task(
@@ -993,9 +1088,10 @@ class Database:
         task_id: str,
         next_due_fn: Optional[NextDueFn] = None,
         skipped_at: Optional[datetime] = None,
+        trash_completed_mode: bool = True,
     ) -> Optional[Task]:
         """Skip the current occurrence of a recurring task without breaking its streak."""
-        with self._lock:
+        with self.transaction():
             task = self._get_task_unlocked(task_id)
             if not task or not task.rrule:
                 return None
@@ -1003,31 +1099,57 @@ class Database:
             if now_dt.tzinfo is None:
                 now_dt = now_dt.replace(tzinfo=timezone.utc)
             now_iso = now_dt.replace(microsecond=0).isoformat()
+            next_due: Optional[str] = task.due_at
+            next_end: Optional[str] = task.end_at
+            exhausted = False
+            if next_due_fn is not None:
+                next_due, next_end = next_due_fn(task, now_dt, True)
+                if next_due is None:
+                    exhausted = True
             self._conn.execute(
                 "INSERT INTO habit_logs(id, task_id, occurred_at, scheduled_for, skipped) VALUES (?, ?, ?, ?, 1)",
                 (new_id(), task_id, now_iso, task.due_at),
             )
-            next_due: Optional[str] = task.due_at
-            next_end: Optional[str] = task.end_at
-            if next_due_fn is not None:
-                next_due, next_end = next_due_fn(task, now_dt, True)
-            self._conn.execute(
-                """
-                UPDATE tasks
-                SET due_at = ?, end_at = ?, snoozed_until = NULL, last_notified_at = NULL,
-                    place_armed = 1, updated_at = ?, sync_version = ?
-                WHERE id = ?
-                """,
-                (next_due, next_end, now_iso, task.sync_version + 1, task_id),
-            )
-            self._conn.execute(
-                "UPDATE checklist_items SET checked = 0, updated_at = ? WHERE task_id = ?",
-                (now_iso, task_id),
-            )
+            if exhausted:
+                if trash_completed_mode:
+                    self._conn.execute(
+                        """
+                        UPDATE tasks
+                        SET status = 'trashed', trashed_reason = 'completed',
+                            completed_at = ?, trashed_at = ?, snoozed_until = NULL,
+                            last_notified_at = NULL, updated_at = ?, sync_version = ?
+                        WHERE id = ?
+                        """,
+                        (now_iso, now_iso, now_iso, task.sync_version + 1, task_id),
+                    )
+                else:
+                    self._conn.execute(
+                        """
+                        UPDATE tasks
+                        SET status = 'completed', trashed_reason = NULL,
+                            completed_at = ?, trashed_at = NULL, snoozed_until = NULL,
+                            last_notified_at = NULL, updated_at = ?, sync_version = ?
+                        WHERE id = ?
+                        """,
+                        (now_iso, now_iso, task.sync_version + 1, task_id),
+                    )
+            else:
+                self._conn.execute(
+                    """
+                    UPDATE tasks
+                    SET due_at = ?, end_at = ?, snoozed_until = NULL, last_notified_at = NULL,
+                        place_armed = 1, updated_at = ?, sync_version = ?
+                    WHERE id = ?
+                    """,
+                    (next_due, next_end, now_iso, task.sync_version + 1, task_id),
+                )
+                self._conn.execute(
+                    "UPDATE checklist_items SET checked = 0, updated_at = ? WHERE task_id = ?",
+                    (now_iso, task_id),
+                )
             updated = self._get_task_unlocked(task_id)
             if updated:
                 self._log_change("task", task_id, "update", updated.to_dict())
-            self._conn.commit()
             return updated
 
     def soft_delete_task(self, task_id: str) -> Optional[Task]:
@@ -1048,7 +1170,7 @@ class Database:
             updated = self._get_task_unlocked(task_id)
             if updated:
                 self._log_change("task", task_id, "update", updated.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return updated
 
     def restore_task(self, task_id: str) -> Optional[Task]:
@@ -1070,7 +1192,7 @@ class Database:
             updated = self._get_task_unlocked(task_id)
             if updated:
                 self._log_change("task", task_id, "update", updated.to_dict())
-            self._conn.commit()
+            self._maybe_commit()
             return updated
 
     def hard_delete_task(self, task_id: str) -> bool:
@@ -1079,7 +1201,7 @@ class Database:
             if cur.rowcount:
                 self._scrub_task_change_log(task_id)
                 self._log_change("task", task_id, "delete", {"id": task_id})
-                self._conn.commit()
+                self._maybe_commit()
                 return True
             return False
 
@@ -1108,7 +1230,7 @@ class Database:
             for tid in ids:
                 self._scrub_task_change_log(tid)
                 self._log_change("task", tid, "delete", {"id": tid})
-            self._conn.commit()
+            self._maybe_commit()
             return cur.rowcount
 
     def purge_expired_trash(self, retention_days: int, now: Optional[datetime] = None) -> int:
@@ -1131,22 +1253,47 @@ class Database:
                     self._log_change("task", r["id"], "delete", {"id": r["id"]})
                     purged += 1
             if purged:
-                self._conn.commit()
+                self._maybe_commit()
         return purged
 
     def reorder_tasks(self, task_ids: list[str]) -> None:
-        with self._lock:
+        """Reorder submitted tasks within their existing slots in the global order."""
+        seen: set[str] = set()
+        submitted: list[str] = []
+        for tid in task_ids:
+            if tid and tid not in seen:
+                seen.add(tid)
+                submitted.append(tid)
+        if not submitted:
+            return
+        with self.transaction():
+            rows = self._conn.execute(
+                "SELECT id, position FROM tasks ORDER BY position ASC, created_at ASC, id ASC"
+            ).fetchall()
+            if not rows:
+                return
+            all_ids = [r["id"] for r in rows]
+            old_pos = {r["id"]: int(r["position"]) for r in rows}
+            all_set = set(all_ids)
+            valid_submitted = [tid for tid in submitted if tid in all_set]
+            if not valid_submitted:
+                return
+            submitted_set = set(valid_submitted)
+            slots = [idx for idx, tid in enumerate(all_ids) if tid in submitted_set]
+            new_order = list(all_ids)
+            for slot_idx, tid in zip(slots, valid_submitted):
+                new_order[slot_idx] = tid
             now = utc_now_iso()
-            for pos, tid in enumerate(task_ids):
-                cur = self._conn.execute(
+            for pos, tid in enumerate(new_order):
+                if old_pos[tid] == pos:
+                    continue
+                self._conn.execute(
                     "UPDATE tasks SET position = ?, updated_at = ?, sync_version = sync_version + 1 WHERE id = ?",
                     (pos, now, tid),
                 )
-                if cur.rowcount:
-                    task = self._get_task_unlocked(tid)
-                    if task:
-                        self._log_change("task", tid, "update", task.to_dict())
-            self._conn.commit()
+                task = self._get_task_unlocked(tid)
+                if task:
+                    self._log_change("task", tid, "update", task.to_dict())
 
     def list_tasks(
         self,
@@ -1176,7 +1323,7 @@ class Database:
                 clauses.append("t.status = 'active'")
                 if view == "inbox":
                     default_id = self._get_default_list_id()
-                    clauses.append("t.list_id = ?")
+                    clauses.append("(t.list_id = ? OR t.list_id IS NULL)")
                     params.append(default_id)
                 elif view == "places":
                     clauses.append("t.place_id IS NOT NULL")
@@ -1304,7 +1451,7 @@ class Database:
                 (item.id, item.task_id, item.text, 0, item.position, item.updated_at),
             )
             self._touch_task(task_id)
-            self._conn.commit()
+            self._maybe_commit()
             return item
 
     def update_checklist_item(self, item_id: str, **fields: Any) -> Optional[ChecklistItem]:
@@ -1327,7 +1474,7 @@ class Database:
                     list(updates.values()) + [item_id],
                 )
                 self._touch_task(row["task_id"])
-                self._conn.commit()
+                self._maybe_commit()
             updated = self._conn.execute("SELECT * FROM checklist_items WHERE id = ?", (item_id,)).fetchone()
             return self._row_to_checklist(updated) if updated else None
 
@@ -1338,7 +1485,7 @@ class Database:
                 return False
             self._conn.execute("DELETE FROM checklist_items WHERE id = ?", (item_id,))
             self._touch_task(row["task_id"])
-            self._conn.commit()
+            self._maybe_commit()
             return True
 
     def reorder_checklist(self, task_id: str, item_ids: list[str]) -> None:
@@ -1350,7 +1497,46 @@ class Database:
                     (pos, now, iid, task_id),
                 )
             self._touch_task(task_id)
-            self._conn.commit()
+            self._maybe_commit()
+
+    def replace_task_checklist(self, task_id: str, items: list[str | dict[str, Any]]) -> None:
+        """Atomically replace a task's checklist without stealing IDs from other tasks."""
+        with self.transaction():
+            if not self._conn.execute("SELECT 1 FROM tasks WHERE id = ?", (task_id,)).fetchone():
+                return
+            self._conn.execute("DELETE FROM checklist_items WHERE task_id = ?", (task_id,))
+            now = utc_now_iso()
+            used_ids: set[str] = set()
+            for idx, ci in enumerate(items):
+                if isinstance(ci, str):
+                    text, checked, raw_cid, pos = ci.strip(), False, None, idx
+                elif isinstance(ci, dict):
+                    text = str(ci.get("text") or "").strip()
+                    checked = bool(ci.get("checked", False))
+                    raw_cid = ci.get("id")
+                    pos = int(ci.get("position", idx))
+                else:
+                    raise ValueError("Checklist entries must be strings or objects")
+                if not text:
+                    continue
+                cid = str(raw_cid) if raw_cid else new_id()
+                if cid in used_ids:
+                    cid = new_id()
+                else:
+                    existing_owner = self._conn.execute(
+                        "SELECT task_id FROM checklist_items WHERE id = ?", (cid,)
+                    ).fetchone()
+                    if existing_owner is not None:
+                        cid = new_id()
+                used_ids.add(cid)
+                self._conn.execute(
+                    """
+                    INSERT INTO checklist_items(id, task_id, text, checked, position, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (cid, task_id, text, int(checked), pos, now),
+                )
+            self._touch_task(task_id)
 
     def _touch_task(self, task_id: str) -> None:
         row = self._conn.execute("SELECT sync_version FROM tasks WHERE id = ?", (task_id,)).fetchone()
@@ -1393,7 +1579,7 @@ class Database:
                 (att.id, att.task_id, att.kind, att.label, att.target, att.created_at),
             )
             self._touch_task(task_id)
-            self._conn.commit()
+            self._maybe_commit()
             return att
 
     def delete_attachment(self, attachment_id: str) -> bool:
@@ -1403,7 +1589,7 @@ class Database:
                 return False
             self._conn.execute("DELETE FROM attachments WHERE id = ?", (attachment_id,))
             self._touch_task(row["task_id"])
-            self._conn.commit()
+            self._maybe_commit()
             return True
 
     # ------------------------------------------------------------------
@@ -1428,8 +1614,60 @@ class Database:
                 "INSERT INTO templates(id, name, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
                 (tpl.id, tpl.name, json.dumps(tpl.payload), tpl.created_at, tpl.updated_at),
             )
-            self._conn.commit()
+            self._maybe_commit()
             return tpl
+
+    def upsert_template(
+        self,
+        name: str,
+        payload: dict[str, Any],
+        template_id: Optional[str] = None,
+        created_at: Optional[str] = None,
+        updated_at: Optional[str] = None,
+    ) -> Template:
+        """Create or update a template by ID or case-insensitive name."""
+        cleaned_name = name.strip()
+        with self._lock:
+            existing: Optional[Template] = None
+            if template_id:
+                existing = self.get_template(template_id)
+            if existing is None:
+                row = self._conn.execute(
+                    "SELECT * FROM templates WHERE lower(name) = lower(?) LIMIT 1",
+                    (cleaned_name,),
+                ).fetchone()
+                if row:
+                    existing = self._row_to_template(row)
+            now = utc_now_iso()
+            if existing is not None:
+                eff_updated = str(updated_at or now)
+                self._conn.execute(
+                    "UPDATE templates SET name = ?, payload = ?, updated_at = ? WHERE id = ?",
+                    (cleaned_name, json.dumps(payload), eff_updated, existing.id),
+                )
+                self._maybe_commit()
+                return Template(
+                    id=existing.id,
+                    name=cleaned_name,
+                    payload=payload,
+                    created_at=existing.created_at,
+                    updated_at=eff_updated,
+                )
+            tid = template_id or new_id()
+            eff_created = str(created_at or now)
+            eff_updated = str(updated_at or now)
+            self._conn.execute(
+                "INSERT INTO templates(id, name, payload, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                (tid, cleaned_name, json.dumps(payload), eff_created, eff_updated),
+            )
+            self._maybe_commit()
+            return Template(
+                id=tid,
+                name=cleaned_name,
+                payload=payload,
+                created_at=eff_created,
+                updated_at=eff_updated,
+            )
 
     def save_task_as_template(self, task_id: str, name: Optional[str] = None) -> Optional[Template]:
         task = self.get_task(task_id)
@@ -1474,7 +1712,30 @@ class Database:
     def delete_template(self, template_id: str) -> bool:
         with self._lock:
             cur = self._conn.execute("DELETE FROM templates WHERE id = ?", (template_id,))
-            self._conn.commit()
+            self._maybe_commit()
+            return bool(cur.rowcount)
+
+    def import_habit_log(
+        self,
+        task_id: str,
+        occurred_at: str,
+        scheduled_for: Optional[str] = None,
+        skipped: bool = False,
+        log_id: Optional[str] = None,
+    ) -> bool:
+        """Insert a habit log idempotently during import, returning True if inserted."""
+        with self._lock:
+            if not self._conn.execute("SELECT 1 FROM tasks WHERE id = ?", (task_id,)).fetchone():
+                return False
+            lid = log_id or new_id()
+            cur = self._conn.execute(
+                """
+                INSERT OR IGNORE INTO habit_logs(id, task_id, occurred_at, scheduled_for, skipped)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (lid, task_id, occurred_at, scheduled_for, int(bool(skipped))),
+            )
+            self._maybe_commit()
             return bool(cur.rowcount)
 
     # ------------------------------------------------------------------
@@ -1517,7 +1778,7 @@ class Database:
                     session.ended_at,
                 ),
             )
-            self._conn.commit()
+            self._maybe_commit()
             return session
 
     def list_pomodoro_sessions(self, task_id: Optional[str] = None, limit: int = 50) -> list[PomodoroSession]:
@@ -1568,7 +1829,7 @@ class Database:
                     mapping.last_synced_at or utc_now_iso(),
                 ),
             )
-            self._conn.commit()
+            self._maybe_commit()
 
     def get_sync_mapping(
         self, provider_id: str, entity_type: str, local_id: Optional[str] = None, remote_id: Optional[str] = None

@@ -122,9 +122,9 @@ def load_layer_shell() -> Optional[ctypes.CDLL]:
     _load_attempted = True
 
     candidates = [
-        LAYER_SHELL_SO,
         ctypes.util.find_library("gtk4-layer-shell"),
         "libgtk4-layer-shell.so.0",
+        LAYER_SHELL_SO,
     ]
     seen: set[str] = set()
     for cand in candidates:
@@ -360,7 +360,10 @@ def set_monitor(window: Any, monitor: Any) -> bool:
 
 
 def pick_monitor(config: dict[str, Any]) -> Any:
-    """Return the configured Gdk.Monitor, falling back to the primary monitor."""
+    """Return the configured Gdk.Monitor, falling back to the first available monitor.
+
+    Note: GTK 4 removed ``Gdk.Display.get_primary_monitor()``.
+    """
     try:
         import gi
 

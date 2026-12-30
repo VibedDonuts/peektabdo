@@ -189,6 +189,7 @@ def default_config() -> dict[str, Any]:
         },
         "api": {
             "http_enabled": True,
+            "dbus_enabled": True,
             "host": "127.0.0.1",
             "port": DEFAULT_API_PORT,
             "unix_socket": str(get_default_socket_path()),
@@ -204,6 +205,7 @@ def default_config() -> dict[str, Any]:
             "enabled": True,
             "keep_completed": False,
             "default_duration_min": 15,
+            # Creation-time defaults only; edits made inside Mint Calendar are preserved.
             "calendar_name": "PeekTabDo",
             "calendar_color": "#3584e4",
         },
@@ -323,6 +325,7 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
 
     api = out["api"]
     api["http_enabled"] = bool(api.get("http_enabled", True))
+    api["dbus_enabled"] = bool(api.get("dbus_enabled", True))
     host = str(api.get("host", "127.0.0.1")).strip()
     api["host"] = host if host in ("127.0.0.1", "localhost", "::1") else "127.0.0.1"
     api["port"] = _clamp_int(api.get("port"), 1024, 65535, DEFAULT_API_PORT)

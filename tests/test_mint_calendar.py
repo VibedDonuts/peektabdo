@@ -259,8 +259,12 @@ def test_recurring_occurrences_and_completion_advance(tmp_path: Path) -> None:
         # Completion mode always shows only 1 occurrence
         assert len(after_evts) == 1
 
-        # Completing water advances it to 2026-01-02
-        db.complete_task(water.id, next_due_fn=compute_next_occurrence)
+        # Completing water on 2026-01-01 advances it to 2026-01-02
+        db.complete_task(
+            water.id,
+            next_due_fn=compute_next_occurrence,
+            completed_at=past_due + timedelta(hours=1),
+        )
         sync.sync_now()
         _cals, evts2 = _read_clockenstein_rows(cal_dir)
         water_evts2 = [e for e in evts2 if e["summary"] == "Drink water"]

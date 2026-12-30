@@ -20,14 +20,27 @@ from dateutil.tz import tzlocal
 
 from ..app_meta import APP_NAME, AUTHOR, VERSION
 from ..config import is_allowed_socket_path, update_config
-from ..db import Database, validate_attachment_target
+from ..db import (
+    MAX_NAG_INTERVAL_MIN,
+    MAX_REMIND_OFFSET_MIN,
+    MAX_SNOOZE_MINUTES,
+    Database,
+    _parse_iso,
+    validate_attachment_target,
+    validate_iso_datetime,
+)
 from ..i18n import _
 from ..io_formats import export_ics, export_json, export_markdown, import_ics, import_json
 from ..models import AppEvent
 from ..nlp import parse_task_input
 from ..places import GeoMonitor, PlaceEngine, WifiMonitor, place_matches
 from ..pomodoro import PomodoroEngine
-from ..recurrence import calculate_streaks, compute_next_occurrence
+from ..recurrence import (
+    InvalidRRuleError,
+    calculate_streaks,
+    compute_next_occurrence,
+    validate_rrule,
+)
 from ..scheduler import compute_snooze_until
 from ..sync import SyncEngine
 from .schema import (
@@ -286,6 +299,46 @@ def _dedupe_tags(tags: list[str]) -> list[str]:
             seen.add(key)
             result.append(name)
     return result
+
+
+def _parse_bounded_int(
+    value: Any,
+    field_name: str,
+    minimum: int,
+    maximum: int,
+) -> tuple[Optional[int], Optional[web.Response]]:
+    if value is None or isinstance(value, bool) or not isinstance(value, int):
+        return (
+            None,
+            _json_error(
+                _("Field '{field}' must be an integer between {min} and {max}.").format(
+                    field=field_name, min=minimum, max=maximum
+                ),
+                400,
+            ),
+        )
+    if not minimum <= value <= maximum:
+        return (
+            None,
+            _json_error(
+                _("Field '{field}' must be between {min} and {max}.").format(
+                    field=field_name, min=minimum, max=maximum
+                ),
+                400,
+            ),
+        )
+    return (value, None)
+
+
+def _validate_date_range(
+    due_at: Optional[str], end_at: Optional[str]
+) -> Optional[web.Response]:
+    if due_at is not None and end_at is not None:
+        due_dt = _parse_iso(due_at)
+        end_dt = _parse_iso(end_at)
+        if due_dt is not None and end_dt is not None and end_dt < due_dt:
+            return _json_error(_("Field 'end_at' cannot be earlier than 'due_at'."), 400)
+    return None
 
 
 class ApiServer:
@@ -827,12 +880,50 @@ class ApiServer:
 
         cal_occ = 1
         if "calendar_occurrences" in body:
-            raw_occ = body["calendar_occurrences"]
-            if raw_occ is None or isinstance(raw_occ, bool) or not isinstance(raw_occ, int):
-                return _json_error(_("Field 'calendar_occurrences' must be an integer between 1 and 30."), 400)
-            if not 1 <= raw_occ <= 30:
-                return _json_error(_("Field 'calendar_occurrences' must be between 1 and 30."), 400)
-            cal_occ = raw_occ
+            parsed_occ, err_resp = _parse_bounded_int(
+                body["calendar_occurrences"], "calendar_occurrences", 1, 30
+            )
+            if err_resp is not None:
+                return err_resp
+            assert parsed_occ is not None
+            cal_occ = parsed_occ
+
+        remind_offset_min = 0
+        if "remind_offset_min" in body:
+            parsed_rem, err_resp = _parse_bounded_int(
+                body["remind_offset_min"], "remind_offset_min", 0, MAX_REMIND_OFFSET_MIN
+            )
+            if err_resp is not None:
+                return err_resp
+            assert parsed_rem is not None
+            remind_offset_min = parsed_rem
+
+        nag_interval_min = default_nag_interval
+        if "nag_interval_min" in body:
+            parsed_nag, err_resp = _parse_bounded_int(
+                body["nag_interval_min"], "nag_interval_min", 1, MAX_NAG_INTERVAL_MIN
+            )
+            if err_resp is not None:
+                return err_resp
+            assert parsed_nag is not None
+            nag_interval_min = parsed_nag
+
+        raw_due_at = body["due_at"] if "due_at" in body else parsed_data.get("due_at")
+        raw_end_at = body["end_at"] if "end_at" in body else parsed_data.get("end_at")
+        try:
+            due_at = validate_iso_datetime(raw_due_at, "due_at")
+            end_at = validate_iso_datetime(raw_end_at, "end_at")
+        except ValueError as exc:
+            return _json_error(str(exc), 400)
+        range_err = _validate_date_range(due_at, end_at)
+        if range_err is not None:
+            return range_err
+
+        raw_rrule = body["rrule"] if "rrule" in body else parsed_data.get("rrule")
+        try:
+            rrule = validate_rrule(raw_rrule)
+        except InvalidRRuleError as exc:
+            return _json_error(str(exc), 400)
 
         task = self.db.create_task(
             title=title,
@@ -840,15 +931,15 @@ class ApiServer:
             list_id=str(list_id) if list_id is not None else None,
             priority=priority,
             pinned=bool(body.get("pinned", False)),
-            due_at=body["due_at"] if "due_at" in body else parsed_data.get("due_at"),
-            end_at=body["end_at"] if "end_at" in body else parsed_data.get("end_at"),
+            due_at=due_at,
+            end_at=end_at,
             all_day=bool(body["all_day"] if "all_day" in body else parsed_data.get("all_day", False)),
-            remind_offset_min=int(body.get("remind_offset_min", 0)),
+            remind_offset_min=remind_offset_min,
             nag_enabled=bool(
                 body["nag_enabled"] if "nag_enabled" in body else parsed_data.get("nag_enabled", False)
             ),
-            nag_interval_min=int(body.get("nag_interval_min", default_nag_interval)),
-            rrule=body["rrule"] if "rrule" in body else parsed_data.get("rrule"),
+            nag_interval_min=nag_interval_min,
+            rrule=rrule,
             recurrence_mode=rec_mode,
             calendar_occurrences=cal_occ,
             is_habit=bool(body.get("is_habit", False)),
@@ -880,7 +971,8 @@ class ApiServer:
 
     async def handle_update_task(self, request: web.Request) -> web.Response:
         task_id = request.match_info["task_id"]
-        if self.db.get_task(task_id) is None:
+        existing_task = self.db.get_task(task_id)
+        if existing_task is None:
             return _json_error(_("Task not found."), 404)
 
         body = await _read_json(request)
@@ -944,12 +1036,43 @@ class ApiServer:
         if "recurrence_mode" in updates and updates["recurrence_mode"] not in ("calendar", "completion"):
             return _json_error(_("Invalid recurrence_mode; use 'calendar' or 'completion'."), 400)
         if "calendar_occurrences" in updates:
-            raw_occ = updates["calendar_occurrences"]
-            if raw_occ is None or isinstance(raw_occ, bool) or not isinstance(raw_occ, int):
-                return _json_error(_("Field 'calendar_occurrences' must be an integer between 1 and 30."), 400)
-            if not 1 <= raw_occ <= 30:
-                return _json_error(_("Field 'calendar_occurrences' must be between 1 and 30."), 400)
-            updates["calendar_occurrences"] = raw_occ
+            parsed_occ, err_resp = _parse_bounded_int(
+                updates["calendar_occurrences"], "calendar_occurrences", 1, 30
+            )
+            if err_resp is not None:
+                return err_resp
+            updates["calendar_occurrences"] = parsed_occ
+        if "remind_offset_min" in updates:
+            parsed_rem, err_resp = _parse_bounded_int(
+                updates["remind_offset_min"], "remind_offset_min", 0, MAX_REMIND_OFFSET_MIN
+            )
+            if err_resp is not None:
+                return err_resp
+            updates["remind_offset_min"] = parsed_rem
+        if "nag_interval_min" in updates:
+            parsed_nag, err_resp = _parse_bounded_int(
+                updates["nag_interval_min"], "nag_interval_min", 1, MAX_NAG_INTERVAL_MIN
+            )
+            if err_resp is not None:
+                return err_resp
+            updates["nag_interval_min"] = parsed_nag
+        for dt_field in ("due_at", "end_at", "snoozed_until"):
+            if dt_field in updates:
+                try:
+                    updates[dt_field] = validate_iso_datetime(updates[dt_field], dt_field)
+                except ValueError as exc:
+                    return _json_error(str(exc), 400)
+        if "due_at" in updates or "end_at" in updates:
+            eff_due = updates["due_at"] if "due_at" in updates else existing_task.due_at
+            eff_end = updates["end_at"] if "end_at" in updates else existing_task.end_at
+            range_err = _validate_date_range(eff_due, eff_end)
+            if range_err is not None:
+                return range_err
+        if "rrule" in updates:
+            try:
+                updates["rrule"] = validate_rrule(updates["rrule"])
+            except InvalidRRuleError as exc:
+                return _json_error(str(exc), 400)
         if "place_trigger" in updates and updates["place_trigger"] not in ("enter", "leave", "both"):
             return _json_error(_("Invalid place_trigger; use 'enter', 'leave', or 'both'."), 400)
         if "tags" in updates and not isinstance(updates["tags"], list):
@@ -983,11 +1106,14 @@ class ApiServer:
     async def handle_complete_task(self, request: web.Request) -> web.Response:
         task_id = request.match_info["task_id"]
         trash_mode = bool(self.config_getter().get("trash_completed_mode", True))
-        updated = self.db.complete_task(
-            task_id,
-            trash_completed_mode=trash_mode,
-            next_due_fn=compute_next_occurrence,
-        )
+        try:
+            updated = self.db.complete_task(
+                task_id,
+                trash_completed_mode=trash_mode,
+                next_due_fn=compute_next_occurrence,
+            )
+        except InvalidRRuleError as exc:
+            return _json_error(str(exc), 400)
         if updated is None:
             return _json_error(_("Task not found."), 404)
         data = updated.to_dict()
@@ -1013,7 +1139,15 @@ class ApiServer:
             return _json_error(_("Task not found."), 404)
         if not existing.rrule:
             return _json_error(_("Only recurring tasks can be skipped."), 400)
-        updated = self.db.skip_task(task_id, next_due_fn=compute_next_occurrence)
+        trash_mode = bool(self.config_getter().get("trash_completed_mode", True))
+        try:
+            updated = self.db.skip_task(
+                task_id,
+                next_due_fn=compute_next_occurrence,
+                trash_completed_mode=trash_mode,
+            )
+        except InvalidRRuleError as exc:
+            return _json_error(str(exc), 400)
         if updated is None:
             return _json_error(_("Task not found."), 404)
         data = updated.to_dict()
@@ -1027,18 +1161,24 @@ class ApiServer:
         body = await _read_json(request)
         now_local = datetime.now(tzlocal())
         if "minutes" in body and body["minutes"] is not None:
+            minutes, err_resp = _parse_bounded_int(
+                body["minutes"], "minutes", 1, MAX_SNOOZE_MINUTES
+            )
+            if err_resp is not None:
+                return err_resp
+            assert minutes is not None
             try:
-                minutes = int(body["minutes"])
-            except (TypeError, ValueError):
-                return _json_error(_("Field 'minutes' must be a positive integer."), 400)
-            if isinstance(body["minutes"], bool) or minutes <= 0:
-                return _json_error(_("Field 'minutes' must be a positive integer."), 400)
-            target_dt = now_local + timedelta(minutes=minutes)
+                target_dt = now_local + timedelta(minutes=minutes)
+            except OverflowError:
+                return _json_error(_("Field 'minutes' is out of range."), 400)
         else:
             until_spec = body.get("until")
             if not isinstance(until_spec, str) or not until_spec.strip():
                 return _json_error(_("Field 'until' or 'minutes' is required."), 400)
-            target_dt = compute_snooze_until(until_spec, now_local)
+            try:
+                target_dt = compute_snooze_until(until_spec, now_local)
+            except (ValueError, OverflowError) as exc:
+                return _json_error(str(exc), 400)
         updated = self.db.update_task(
             task_id,
             snoozed_until=target_dt.replace(microsecond=0).isoformat(),

@@ -99,6 +99,37 @@ def _normalize_rrule(rrule: str) -> str:
     return text.upper()
 
 
+_VALID_FREQS = frozenset({"YEARLY", "MONTHLY", "WEEKLY", "DAILY", "HOURLY", "MINUTELY"})
+
+
+class InvalidRRuleError(ValueError):
+    """Raised when an RRULE string is syntactically invalid or uses an unsupported FREQ."""
+
+
+def validate_rrule(rrule: Optional[str]) -> Optional[str]:
+    """Validate and normalize an RFC 5545 RRULE string.
+
+    Returns ``None`` for ``None`` or blank strings, or ``"RRULE:<normalized>"``
+    when valid. Raises :class:`InvalidRRuleError` for malformed rules.
+    """
+    if rrule is None:
+        return None
+    if not isinstance(rrule, str):
+        raise InvalidRRuleError("Field 'rrule' must be a string.")
+    if not rrule.strip():
+        return None
+    body = _normalize_rrule(rrule)
+    params = _parse_rrule_params(body)
+    freq = params.get("FREQ", "")
+    if freq not in _VALID_FREQS:
+        raise InvalidRRuleError(f"Unsupported or missing RRULE FREQ: {rrule!r}")
+    try:
+        rrulestr(body, dtstart=datetime(2026, 1, 1, 9, 0))
+    except (ValueError, TypeError) as exc:
+        raise InvalidRRuleError(f"Invalid RRULE: {rrule!r}") from exc
+    return rrule.strip()
+
+
 def _parse_rrule_params(rrule: str) -> dict[str, str]:
     body = _normalize_rrule(rrule)
     params: dict[str, str] = {}
@@ -165,9 +196,14 @@ def compute_next_occurrence(
     - If ``task.end_at`` is set after ``task.due_at``, the wall-clock duration
       ``end_at - due_at`` is preserved on the next occurrence.
     """
-    del skipped  # Skipping uses the same advancement rule; streak logic handles skipped logs.
     if not task.rrule:
         return (None, None)
+
+    normalized = validate_rrule(task.rrule)
+    if normalized is None:
+        return (None, None)
+    rule_body = _normalize_rrule(normalized)
+    params = _parse_rrule_params(rule_body)
 
     due_dt = _parse_iso_aware(task.due_at)
     end_dt = _parse_iso_aware(task.end_at)
@@ -191,9 +227,6 @@ def compute_next_occurrence(
         end_naive = end_dt.astimezone(eff_tz).replace(tzinfo=None)
         if end_naive > due_naive:
             duration = end_naive - due_naive
-
-    rule_body = _normalize_rrule(task.rrule)
-    params = _parse_rrule_params(rule_body)
 
     next_naive: Optional[datetime] = None
 
@@ -231,11 +264,15 @@ def compute_next_occurrence(
     else:
         anchor = due_dt.astimezone(eff_tz) if due_dt is not None else now_dt.astimezone(eff_tz)
         anchor_naive = anchor.replace(tzinfo=None)
+        if completed_at is not None and not skipped:
+            cutoff_naive = max(anchor_naive, now_dt.astimezone(eff_tz).replace(tzinfo=None))
+        else:
+            cutoff_naive = anchor_naive
         try:
             rule = rrulestr(rule_body, dtstart=anchor_naive)
-            next_naive = rule.after(anchor_naive, inc=False)
-        except (ValueError, TypeError):
-            next_naive = None
+            next_naive = rule.after(cutoff_naive, inc=False)
+        except (ValueError, TypeError) as exc:
+            raise InvalidRRuleError(f"Invalid RRULE: {task.rrule!r}") from exc
 
     if next_naive is None:
         return (None, None)
@@ -311,18 +348,60 @@ def _log_sort_key(log: HabitLog) -> tuple[int, float, str]:
     return (1, 0.0, log.occurred_at)
 
 
-def calculate_streaks(logs: list[HabitLog]) -> tuple[int, int]:
+def calculate_streaks(
+    logs: list[HabitLog], rrule: Optional[str] = None
+) -> tuple[int, int]:
     """Calculate ``(streak_current, streak_best)`` from habit completion logs.
 
-    Skipped entries (``skipped=True``) neither increment nor break a streak.
+    Skipped entries (``skipped=True``) neither increment nor break a streak,
+    and missed periods reset ``streak_current`` while preserving ``streak_best``.
     """
     if not logs:
         return (0, 0)
 
+    rule_body: Optional[str] = None
+    if rrule:
+        try:
+            validated = validate_rrule(rrule)
+            if validated is not None:
+                rule_body = _normalize_rrule(validated)
+        except InvalidRRuleError:
+            rule_body = None
+
     ordered = sorted(logs, key=_log_sort_key)
     current = 0
     best = 0
+    prev_dt: Optional[datetime] = None
+
     for entry in ordered:
+        curr_dt = _parse_iso_aware(entry.occurred_at)
+        if prev_dt is not None and curr_dt is not None:
+            missed = False
+            if rule_body is not None:
+                eff_tz = prev_dt.tzinfo or _local_tz()
+                prev_naive = prev_dt.astimezone(eff_tz).replace(tzinfo=None)
+                curr_naive = curr_dt.astimezone(eff_tz).replace(tzinfo=None)
+                try:
+                    rule = rrulestr(rule_body, dtstart=prev_naive)
+                    expected_next = rule.after(prev_naive, inc=False)
+                    missed_cutoff = (
+                        rule.after(expected_next, inc=False)
+                        if expected_next is not None
+                        else None
+                    )
+                    if missed_cutoff is not None and curr_naive >= missed_cutoff:
+                        missed = True
+                except (ValueError, TypeError):
+                    if (curr_dt.date() - prev_dt.date()).days > 1:
+                        missed = True
+            elif (curr_dt.date() - prev_dt.date()).days > 1:
+                missed = True
+            if missed:
+                current = 0
+
+        if curr_dt is not None:
+            prev_dt = curr_dt
+
         if entry.skipped:
             continue
         current += 1

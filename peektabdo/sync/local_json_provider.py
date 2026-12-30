@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any, Optional
 
@@ -64,7 +65,8 @@ class LocalJsonSyncProvider(SyncProvider):
 
     def authenticate(self) -> bool:
         try:
-            self.file_path.parent.mkdir(parents=True, exist_ok=True)
+            self.file_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            os.chmod(self.file_path.parent, 0o700)
             if self.file_path.exists():
                 self._read_store()
             return True

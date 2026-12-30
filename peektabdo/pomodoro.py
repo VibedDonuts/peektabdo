@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from datetime import datetime
 from typing import Any, Callable, Optional
@@ -43,6 +44,7 @@ class PomodoroEngine:
         self.on_event = on_event
         self.notifier = notifier
         self._clock: ClockFn = clock or time.monotonic
+        self._lock = threading.RLock()
 
         self.phase: str = PHASE_IDLE
         self.paused: bool = False
@@ -105,35 +107,48 @@ class PomodoroEngine:
 
     def start(self, task_id: Optional[str] = None) -> dict[str, Any]:
         """Start a new Pomodoro work session."""
-        now_ts = self._now()
-        self.task_id = task_id
-        self._enter_phase(PHASE_WORK, now_ts)
-        return self._emit_status()
+        with self._lock:
+            now_ts = self._now()
+            self.task_id = task_id
+            self._enter_phase(PHASE_WORK, now_ts)
+            st = self._status_unlocked()
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
     def pause(self) -> dict[str, Any]:
         """Pause the currently running phase."""
-        if self.phase == PHASE_IDLE or self.paused:
-            return self.status()
-        self.remaining_sec = self._current_remaining()
-        self.paused = True
-        self._last_tick_ts = None
-        return self._emit_status()
+        with self._lock:
+            if self.phase == PHASE_IDLE or self.paused:
+                return self._status_unlocked()
+            self.remaining_sec = self._current_remaining()
+            self.paused = True
+            self._last_tick_ts = None
+            st = self._status_unlocked()
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
     def resume(self) -> dict[str, Any]:
         """Resume a paused phase."""
-        if self.phase == PHASE_IDLE or not self.paused:
-            return self.status()
-        self.paused = False
-        self._last_tick_ts = self._now()
-        return self._emit_status()
+        with self._lock:
+            if self.phase == PHASE_IDLE or not self.paused:
+                return self._status_unlocked()
+            self.paused = False
+            self._last_tick_ts = self._now()
+            st = self._status_unlocked()
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
     def stop(self, record_partial: bool = False) -> dict[str, Any]:
         """Stop the timer and return to idle, optionally logging partial work."""
-        if self.phase == PHASE_WORK and record_partial:
-            elapsed = max(0, int(round(self.duration_sec - self._current_remaining())))
-            if elapsed > 0:
-                self.db.record_pomodoro_session(
-                    PomodoroSession(
+        session_to_record: Optional[PomodoroSession] = None
+        with self._lock:
+            if self.phase == PHASE_WORK and record_partial:
+                elapsed = max(0, int(round(self.duration_sec - self._current_remaining())))
+                if elapsed > 0:
+                    session_to_record = PomodoroSession(
                         task_id=self.task_id,
                         phase=PHASE_WORK,
                         duration_sec=elapsed,
@@ -141,47 +156,57 @@ class PomodoroEngine:
                         started_at=self._started_at_iso or utc_now_iso(),
                         ended_at=utc_now_iso(),
                     )
-                )
-        self.phase = PHASE_IDLE
-        self.paused = False
-        self.task_id = None
-        self.cycle = 0
-        self.duration_sec = 0
-        self.remaining_sec = 0.0
-        self._last_tick_ts = None
-        self._started_at_iso = None
-        return self._emit_status()
+            self.phase = PHASE_IDLE
+            self.paused = False
+            self.task_id = None
+            self.cycle = 0
+            self.duration_sec = 0
+            self.remaining_sec = 0.0
+            self._last_tick_ts = None
+            self._started_at_iso = None
+            st = self._status_unlocked()
+        if session_to_record is not None:
+            self.db.record_pomodoro_session(session_to_record)
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
     def skip_phase(self) -> dict[str, Any]:
         """Skip the current phase without recording a completed session."""
-        if self.phase == PHASE_IDLE:
-            return self.status()
-        now_ts = self._now()
-        if self.phase == PHASE_WORK:
-            self._enter_phase(PHASE_SHORT_BREAK, now_ts)
-        else:
-            if self.phase == PHASE_LONG_BREAK:
-                self.cycle = 0
-            self._enter_phase(PHASE_WORK, now_ts)
-        return self._emit_status()
+        with self._lock:
+            if self.phase == PHASE_IDLE:
+                return self._status_unlocked()
+            now_ts = self._now()
+            if self.phase == PHASE_WORK:
+                self._enter_phase(PHASE_SHORT_BREAK, now_ts)
+            else:
+                if self.phase == PHASE_LONG_BREAK:
+                    self.cycle = 0
+                self._enter_phase(PHASE_WORK, now_ts)
+            st = self._status_unlocked()
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
     def tick(self) -> dict[str, Any]:
         """Advance timer state based on elapsed time and handle phase completion."""
-        if self.phase == PHASE_IDLE or self.paused or self._last_tick_ts is None:
-            return self.status()
+        session_to_record: Optional[PomodoroSession] = None
+        notify_msg: Optional[tuple[str, str]] = None
+        with self._lock:
+            if self.phase == PHASE_IDLE or self.paused or self._last_tick_ts is None:
+                return self._status_unlocked()
 
-        now_ts = self._now()
-        elapsed = max(0.0, now_ts - self._last_tick_ts)
-        self._last_tick_ts = now_ts
-        self.remaining_sec -= elapsed
+            now_ts = self._now()
+            elapsed = max(0.0, now_ts - self._last_tick_ts)
+            self._last_tick_ts = now_ts
+            self.remaining_sec -= elapsed
 
-        if self.remaining_sec > 0.0:
-            return self.status()
+            if self.remaining_sec > 0.0:
+                return self._status_unlocked()
 
-        pcfg = self._pomo_cfg()
-        if self.phase == PHASE_WORK:
-            self.db.record_pomodoro_session(
-                PomodoroSession(
+            pcfg = self._pomo_cfg()
+            if self.phase == PHASE_WORK:
+                session_to_record = PomodoroSession(
                     task_id=self.task_id,
                     phase=PHASE_WORK,
                     duration_sec=self.duration_sec,
@@ -189,33 +214,37 @@ class PomodoroEngine:
                     started_at=self._started_at_iso or utc_now_iso(),
                     ended_at=utc_now_iso(),
                 )
-            )
-            self.cycle += 1
-            if self.cycle >= pcfg["cycles_before_long"]:
-                self._enter_phase(PHASE_LONG_BREAK, now_ts)
-                self._notify(
-                    _("Pomodoro complete"),
-                    _("Great focus! Time for a long break."),
-                )
+                self.cycle += 1
+                if self.cycle >= pcfg["cycles_before_long"]:
+                    self._enter_phase(PHASE_LONG_BREAK, now_ts)
+                    notify_msg = (
+                        _("Pomodoro complete"),
+                        _("Great focus! Time for a long break."),
+                    )
+                else:
+                    self._enter_phase(PHASE_SHORT_BREAK, now_ts)
+                    notify_msg = (
+                        _("Pomodoro complete"),
+                        _("Focus session finished. Time for a short break."),
+                    )
             else:
-                self._enter_phase(PHASE_SHORT_BREAK, now_ts)
-                self._notify(
-                    _("Pomodoro complete"),
-                    _("Focus session finished. Time for a short break."),
+                if self.phase == PHASE_LONG_BREAK:
+                    self.cycle = 0
+                self._enter_phase(PHASE_WORK, now_ts)
+                notify_msg = (
+                    _("Break is over"),
+                    _("Ready to start your next focus session."),
                 )
-            return self._emit_status()
+            st = self._status_unlocked()
+        if session_to_record is not None:
+            self.db.record_pomodoro_session(session_to_record)
+        if notify_msg is not None:
+            self._notify(notify_msg[0], notify_msg[1])
+        if self.on_event is not None:
+            self.on_event(EVENT_POMODORO_CHANGED, st)
+        return st
 
-        if self.phase == PHASE_LONG_BREAK:
-            self.cycle = 0
-        self._enter_phase(PHASE_WORK, now_ts)
-        self._notify(
-            _("Break is over"),
-            _("Ready to start your next focus session."),
-        )
-        return self._emit_status()
-
-    def status(self) -> dict[str, Any]:
-        """Return a JSON-serializable snapshot of the timer state."""
+    def _status_unlocked(self) -> dict[str, Any]:
         pcfg = self._pomo_cfg()
         return {
             "phase": self.phase,
@@ -228,3 +257,8 @@ class PomodoroEngine:
             "running": self.phase != PHASE_IDLE and not self.paused,
             "started_at": self._started_at_iso,
         }
+
+    def status(self) -> dict[str, Any]:
+        """Return a JSON-serializable snapshot of the timer state."""
+        with self._lock:
+            return self._status_unlocked()

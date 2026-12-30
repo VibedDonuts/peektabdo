@@ -112,11 +112,18 @@ def _task_signature(data: dict[str, Any]) -> dict[str, Any]:
         "nag_interval_min": int(data.get("nag_interval_min", 10)),
         "rrule": data.get("rrule"),
         "recurrence_mode": str(data.get("recurrence_mode") or "calendar"),
+        "calendar_occurrences": int(data.get("calendar_occurrences", 1) or 1),
         "is_habit": bool(data.get("is_habit", False)),
         "streak_current": int(data.get("streak_current", 0)),
         "streak_best": int(data.get("streak_best", 0)),
         "place_id": data.get("place_id"),
         "place_trigger": str(data.get("place_trigger") or "enter"),
+        "place_armed": bool(data.get("place_armed", True)),
+        "snoozed_until": data.get("snoozed_until"),
+        "position": int(data.get("position", 0)),
+        "completed_at": data.get("completed_at"),
+        "trashed_at": data.get("trashed_at"),
+        # Note: last_notified_at is intentionally treated as local ephemeral state.
         "checklist": [(c["text"], c["checked"], c["position"]) for c in checklist],
         "tags": tags,
         "attachments": attachments,
@@ -261,6 +268,7 @@ class SyncEngine:
             for item in ordered_items:
                 seq_before = self.db.latest_change_seq()
                 dup_keys_for_item: set[tuple[str, str]] = set()
+                applied_key: Optional[tuple[str, str]] = None
                 try:
                     did_pull, did_conflict, local_id, won_remote, should_push_local, extra_push = (
                         self._apply_remote_item(
@@ -270,6 +278,8 @@ class SyncEngine:
                             synced_at=synced_at,
                         )
                     )
+                    if local_id:
+                        applied_key = (item.entity_type, local_id)
                     if did_conflict:
                         conflicts += 1
                     if did_pull:
@@ -286,21 +296,25 @@ class SyncEngine:
                 finally:
                     seq_after = self.db.latest_change_seq()
                     if seq_after > seq_before:
-                        if dup_keys_for_item:
-                            for entry in self.db.get_changes_since(seq_before, limit=max(100, seq_after - seq_before + 1)):
-                                if (entry.entity_type, entry.entity_id) not in dup_keys_for_item:
-                                    newly_suppressed_seqs.add(entry.seq)
-                        else:
-                            for s in range(seq_before + 1, seq_after + 1):
-                                newly_suppressed_seqs.add(s)
+                        for entry in self.db.get_changes_since(
+                            seq_before, limit=max(100, seq_after - seq_before + 1)
+                        ):
+                            key = (entry.entity_type, entry.entity_id)
+                            if key in dup_keys_for_item:
+                                continue
+                            if applied_key is not None and key == applied_key:
+                                newly_suppressed_seqs.add(entry.seq)
         except Exception as exc:
             errors.append(f"pull failed: {exc}")
 
         suppressed_seqs.update(newly_suppressed_seqs)
 
-        # Push phase: include unsynced local changes + any duplicate copies created during pull,
-        # while suppressing echoed changes created by applying winning remote items.
-        all_pending = self._collect_pending_changes(last_pushed_seq, suppressed_seqs)
+        # Freeze the push snapshot sequence before collecting pending changes so any
+        # concurrent local write committed after this point stays unsynced for next run.
+        snapshot_seq = self.db.latest_change_seq()
+        all_pending = self._collect_pending_changes(
+            last_pushed_seq, suppressed_seqs, max_seq=snapshot_seq
+        )
         # Keep only the latest entry per (entity_type, entity_id)
         coalesced: dict[tuple[str, str], ChangeLogEntry] = {}
         for entry in all_pending:
@@ -324,11 +338,8 @@ class SyncEngine:
             key=lambda e: (_ENTITY_ORDER.get(e.entity_type, 99), e.seq),
         )
 
-        # Compute high-water mark before push finishes
-        observed_max_seq = max(
-            max_pre_pull_seq,
-            self.db.latest_change_seq(),
-        )
+        # High-water mark never advances past the snapshot actually inspected for push.
+        observed_max_seq = max(max_pre_pull_seq, snapshot_seq)
         # Only suppress seqs that originated from remote pull writes (not new duplicate copies)
         push_had_errors = False
         mapped_keys: set[tuple[str, str]] = set()
@@ -390,7 +401,10 @@ class SyncEngine:
         )
 
     def _collect_pending_changes(
-        self, since_seq: int, suppressed_seqs: set[int]
+        self,
+        since_seq: int,
+        suppressed_seqs: set[int],
+        max_seq: Optional[int] = None,
     ) -> list[ChangeLogEntry]:
         entries: list[ChangeLogEntry] = []
         cursor = since_seq
@@ -399,6 +413,8 @@ class SyncEngine:
             if not batch:
                 break
             for entry in batch:
+                if max_seq is not None and entry.seq > max_seq:
+                    return entries
                 cursor = entry.seq
                 if entry.seq in suppressed_seqs:
                     continue
@@ -733,6 +749,7 @@ class SyncEngine:
             nag_interval_min=int(p.get("nag_interval_min", 10)),
             rrule=p.get("rrule"),
             recurrence_mode=str(p.get("recurrence_mode") or "calendar"),
+            calendar_occurrences=max(1, min(30, int(p.get("calendar_occurrences", 1) or 1))),
             is_habit=bool(p.get("is_habit", False)),
             streak_current=int(p.get("streak_current", 0)),
             streak_best=int(p.get("streak_best", 0)),
@@ -746,6 +763,16 @@ class SyncEngine:
             created_at=p.get("created_at"),
             updated_at=ts,
         )
+        extra_fields: dict[str, Any] = {}
+        if "snoozed_until" in p and p.get("snoozed_until") is not None:
+            extra_fields["snoozed_until"] = p.get("snoozed_until")
+        if "place_armed" in p:
+            extra_fields["place_armed"] = bool(p.get("place_armed", True))
+        if "position" in p and p.get("position") is not None:
+            extra_fields["position"] = int(p.get("position", 0))
+        if extra_fields:
+            self.db.update_task(task.id, **extra_fields)
+            self._set_entity_timestamp("tasks", task.id, ts)
         return task.id
 
     def _update_local_entity(
@@ -812,6 +839,8 @@ class SyncEngine:
             fields["rrule"] = p.get("rrule")
         if "recurrence_mode" in p and p.get("recurrence_mode"):
             fields["recurrence_mode"] = str(p.get("recurrence_mode"))
+        if "calendar_occurrences" in p and p.get("calendar_occurrences") is not None:
+            fields["calendar_occurrences"] = max(1, min(30, int(p.get("calendar_occurrences", 1))))
         if "is_habit" in p:
             fields["is_habit"] = bool(p.get("is_habit", False))
         if "streak_current" in p and p.get("streak_current") is not None:
@@ -822,6 +851,12 @@ class SyncEngine:
             fields["place_id"] = self._resolve_place_id(provider_id, p.get("place_id"))
         if "place_trigger" in p and p.get("place_trigger"):
             fields["place_trigger"] = str(p.get("place_trigger"))
+        if "place_armed" in p:
+            fields["place_armed"] = bool(p.get("place_armed", True))
+        if "snoozed_until" in p:
+            fields["snoozed_until"] = p.get("snoozed_until")
+        if "position" in p and p.get("position") is not None:
+            fields["position"] = int(p.get("position", 0))
         if "completed_at" in p:
             fields["completed_at"] = p.get("completed_at")
         if "trashed_at" in p:

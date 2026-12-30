@@ -27,8 +27,10 @@ sync_state.json
 po/*.mo
 po/locale/
 
-# Personal local testing checklist (kept outside public repo)
+# Personal local testing checklist & audit reports (kept outside public repo)
 MANUAL_CHECKLIST.md
+AuditReport.md
+AUDIT_REPORT.md
 
 # OS / editor artifacts
 .DS_Store

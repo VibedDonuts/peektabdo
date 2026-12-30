@@ -86,7 +86,9 @@ def test_metadata_consistency_across_packaging_and_services() -> None:
     install_sh = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
     assert f"# Author: {app_meta.AUTHOR}" in install_sh
     assert app_meta.APP_NAME in install_sh
-    assert f'LAYER_SHELL_SO="{app_meta.LAYER_SHELL_SO}"' in install_sh
+    assert 'LAYER_SHELL_SONAME="libgtk4-layer-shell.so.0"' in install_sh
+    assert "ldconfig -p" in install_sh
+    assert "io.github.atomicdonuts.PeekTabDo.desktop" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.CLI_NAME}" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.SLUG}-daemon" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.SLUG}-ui" in install_sh
