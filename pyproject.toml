@@ -62,7 +62,7 @@ peektabdo-ui = "peektabdo.ui.app:main"
 include = ["peektabdo*"]
 
 [tool.setuptools.package-data]
-"peektabdo.ui" = ["*.css"]
+"peektabdo.ui" = ["*.css", "*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

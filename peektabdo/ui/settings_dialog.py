@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 import gi
@@ -1372,7 +1373,19 @@ class SettingsView(Gtk.Box):
         box.append(io_group)
 
         about_group = Adw.PreferencesGroup(title=_("About"))
-        about_group.add(Adw.ActionRow(title=app_meta.APP_NAME, subtitle=_("Version {v}").format(v=app_meta.VERSION)))
+        app_row = Adw.ActionRow(
+            title=app_meta.APP_NAME,
+            subtitle=_("Version {v}").format(v=app_meta.VERSION),
+        )
+        icon_path = Path(__file__).resolve().parent / "icon.png"
+        if icon_path.is_file():
+            app_icon = Gtk.Image.new_from_file(str(icon_path))
+        else:
+            app_icon = Gtk.Image.new_from_icon_name(app_meta.APP_ID)
+        app_icon.set_pixel_size(48)
+        app_icon.set_valign(Gtk.Align.CENTER)
+        app_row.add_prefix(app_icon)
+        about_group.add(app_row)
         about_group.add(Adw.ActionRow(title=_("Author"), subtitle=app_meta.AUTHOR))
         about_group.add(Adw.ActionRow(title=_("License"), subtitle=_("MIT License")))
         about_group.add(Adw.ActionRow(title=_("App ID"), subtitle=app_meta.APP_ID))

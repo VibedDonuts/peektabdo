@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable, Optional
 
-from .app_meta import APP_NAME
+from .app_meta import APP_ID, APP_NAME
 from .config import DEFAULT_SNOOZE_PRESETS, normalize_snooze_spec
 from .i18n import _
 from .models import Task
@@ -68,7 +68,7 @@ class NotificationManager:
         self,
         on_action: Optional[ActionCallback] = None,
         app_name: str = APP_NAME,
-        app_icon: str = "dialog-information",
+        app_icon: str = APP_ID,
     ) -> None:
         self.on_action = on_action
         self.app_name = app_name

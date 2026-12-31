@@ -89,6 +89,8 @@ def test_metadata_consistency_across_packaging_and_services() -> None:
     assert 'LAYER_SHELL_SONAME="libgtk4-layer-shell.so.0"' in install_sh
     assert "ldconfig -p" in install_sh
     assert "io.github.atomicdonuts.PeekTabDo.desktop" in install_sh
+    assert "Icon=io.github.atomicdonuts.PeekTabDo" in install_sh
+    assert "io.github.atomicdonuts.PeekTabDo.png" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.CLI_NAME}" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.SLUG}-daemon" in install_sh
     assert f"${{BIN_DIR}}/{app_meta.SLUG}-ui" in install_sh
@@ -267,3 +269,20 @@ def test_pot_template_exists_and_has_valid_header() -> None:
     assert '"Content-Transfer-Encoding: 8bit\\n"' in header
     assert 'msgid ""' in header
     assert 'msgstr ""' in header
+
+
+def test_branding_assets_and_icons_present() -> None:
+    for rel_path in (
+        "assets/banner.gif",
+        "assets/banner.png",
+        "assets/social-preview.png",
+        "peektabdo/ui/icon.png",
+    ):
+        asset = REPO_ROOT / rel_path
+        assert asset.is_file(), f"Missing asset: {rel_path}"
+        assert asset.stat().st_size > 0, f"Empty asset: {rel_path}"
+
+    for sz in (48, 96, 128, 256, 512):
+        icon = REPO_ROOT / "assets" / "icons" / "hicolor" / f"{sz}x{sz}" / "apps" / f"{app_meta.APP_ID}.png"
+        assert icon.is_file(), f"Missing icon size {sz}x{sz}: {icon}"
+        assert icon.stat().st_size > 0, f"Empty icon size {sz}x{sz}: {icon}"

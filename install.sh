@@ -9,6 +9,8 @@ BIN_DIR="${HOME}/.local/bin"
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
 DESKTOP_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/applications"
 DESKTOP_FILE="${DESKTOP_DIR}/io.github.atomicdonuts.PeekTabDo.desktop"
+ICONS_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/icons/hicolor"
+ICON_SIZES=(48 96 128 256 512)
 LAYER_SHELL_SONAME="libgtk4-layer-shell.so.0"
 
 if [[ "${REPO_DIR}" == *:* || "${REPO_DIR}" == *$'\n'* || "${REPO_DIR}" == *$'\r'* ]]; then
@@ -56,6 +58,12 @@ if [[ "$MODE" == "uninstall" ]]; then
     rm -f "${SYSTEMD_DIR}/peektabdo-daemon.service" "${SYSTEMD_DIR}/peektabdo-ui.service"
     rm -f "${BIN_DIR}/peektabdo" "${BIN_DIR}/peektabdo-daemon" "${BIN_DIR}/peektabdo-ui"
     rm -f "${DESKTOP_FILE}"
+    for sz in "${ICON_SIZES[@]}"; do
+        rm -f "${ICONS_DIR}/${sz}x${sz}/apps/io.github.atomicdonuts.PeekTabDo.png"
+    done
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t "${ICONS_DIR}" 2>/dev/null || true
+    fi
     systemctl --user daemon-reload 2>/dev/null || true
     echo "PeekTabDo uninstalled. User data under ~/.local/share/peektabdo and ~/.config/peektabdo was preserved."
     exit 0
@@ -158,13 +166,25 @@ exec python3 -m peektabdo.ui.app \"\$@\"
 install -m 0644 "${REPO_DIR}/systemd/peektabdo-daemon.service" "${SYSTEMD_DIR}/peektabdo-daemon.service"
 install -m 0644 "${REPO_DIR}/systemd/peektabdo-ui.service" "${SYSTEMD_DIR}/peektabdo-ui.service"
 
+for sz in "${ICON_SIZES[@]}"; do
+    src_icon="${REPO_DIR}/assets/icons/hicolor/${sz}x${sz}/apps/io.github.atomicdonuts.PeekTabDo.png"
+    dst_dir="${ICONS_DIR}/${sz}x${sz}/apps"
+    if [[ -f "${src_icon}" ]]; then
+        mkdir -p "${dst_dir}"
+        install -m 0644 "${src_icon}" "${dst_dir}/io.github.atomicdonuts.PeekTabDo.png"
+    fi
+done
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t "${ICONS_DIR}" 2>/dev/null || true
+fi
+
 cat > "${DESKTOP_FILE}" <<EOF
 [Desktop Entry]
 Type=Application
 Name=PeekTabDo
 Comment=Interactive Wayland side-tab To-Do and Reminder drawer
 Exec=${BIN_DIR}/peektabdo toggle
-Icon=checkbox-checked-symbolic
+Icon=io.github.atomicdonuts.PeekTabDo
 Terminal=false
 NoDisplay=true
 Categories=Utility;

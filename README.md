@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.gif" alt="PeekTabDo — Tasks tucked neatly at your screen edge." width="100%">
+</p>
+
 # PeekTabDo
 
 [![CI](https://github.com/VibedDonuts/peektabdo/actions/workflows/ci.yml/badge.svg)](https://github.com/VibedDonuts/peektabdo/actions/workflows/ci.yml)

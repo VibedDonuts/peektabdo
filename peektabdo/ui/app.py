@@ -74,6 +74,13 @@ class PeekTabDoApp(Adw.Application):
     def do_activate(self) -> None:
         self._load_css()
         self._apply_appearance(self._config)
+        display = Gdk.Display.get_default()
+        if display is not None:
+            icons_root = Path(__file__).resolve().parents[2] / "assets" / "icons"
+            if icons_root.is_dir():
+                theme = Gtk.IconTheme.get_for_display(display)
+                theme.add_search_path(str(icons_root))
+        Gtk.Window.set_default_icon_name(app_meta.APP_ID)
         if not self._held:
             self.hold()
             self._held = True
